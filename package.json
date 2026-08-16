@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "arch": "node scripts/check-arch.mjs",
+    "verify": "pnpm typecheck && pnpm lint && pnpm arch && pnpm build"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.112.3",

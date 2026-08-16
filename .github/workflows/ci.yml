@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# 같은 브랜치에 새 푸시가 오면 돌던 실행을 취소한다.
+# main 은 취소하지 않는다 — 어느 커밋이 초록이었는지가 이력으로 남아야 한다.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: typecheck · lint · arch · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # 버전은 package.json 의 packageManager 필드에서 읽는다.
+      # 여기에 버전을 또 적으면 두 곳이 갈렸을 때 어느 쪽이 맞는지 판정할 근거가 없다.
+      - name: pnpm 설치
+        uses: pnpm/action-setup@v4
+
+      # 개발 머신과 같은 메이저를 고정한다(로컬 v24.19.0).
+      # 다른 메이저를 쓰면 CI 초록이 로컬 초록과 같은 것을 보증하지 못한다.
+      # 배포 대상을 정하면 그 런타임에 맞춰 여기를 바꾼다.
+      - name: Node 설치
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # --frozen-lockfile: 락파일과 package.json 이 어긋나면 설치가 아니라 실패로 끝난다.
+      # 조용히 해소하면 CI 가 로컬과 다른 의존성으로 돌게 된다.
+      - name: 의존성 설치
+        run: pnpm install --frozen-lockfile
+
+      # 아래 셋은 서로 독립이라 하나가 실패해도 나머지를 돌린다.
+      # 한 번 푸시에 실패 목록을 전부 받는 편이 왕복 횟수를 줄인다.
+      - name: 타입 검사
+        if: ${{ !cancelled() }}
+        run: pnpm typecheck
+
+      - name: 린트 (계층 경계 규칙 포함)
+        if: ${{ !cancelled() }}
+        run: pnpm lint
+
+      # .curvez/architecture.md 의 ARCH-001~016 을 파싱해 위반을 센다.
+      # lint 가 import 구문을 파싱해 잡는 것과 별개로, 표가 규칙의 정본이라
+      # 표와 코드가 어긋났는지를 여기서 본다. 규칙을 0개 읽으면 통과가 아니라 실패다.
+      - name: 아키텍처 경계 검사
+        if: ${{ !cancelled() }}
+        run: pnpm arch
+
+      # 빌드는 위 셋이 통과한 뒤에만 의미가 있다.
+      # Supabase 환경 변수를 주지 않는다 — 없으면 목 데이터로 도는 것이 정상 경로다(AC-012).
+      - name: 프로덕션 빌드
+        run: pnpm build
