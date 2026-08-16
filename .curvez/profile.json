@@ -1,0 +1,18 @@
+{
+  "stack": "nextjs",
+  "packageManager": "pnpm",
+  "architecture": "ddd",
+  "paths": {
+    "web": "."
+  },
+  "commands": {
+    "typecheck": "pnpm typecheck",
+    "lint": "pnpm lint",
+    "build": "pnpm build"
+  },
+  "git": {
+    "base": "main",
+    "remote": null,
+    "note": "원격 없음. 로컬 main 단일 브랜치"
+  }
+}
