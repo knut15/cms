@@ -26,10 +26,22 @@ export const metadata: Metadata = {
  * `next/script` 의 `beforeInteractive` 는 "하이드레이션을 막지 않는다" 고만 보장할 뿐
  * 첫 페인트보다 먼저 실행된다는 보장이 없어, 파싱 시점에 동기 실행되는
  * `dangerouslySetInnerHTML` 인라인 스크립트를 썼다.
+ *
+ * `<html>` 의 `suppressHydrationWarning` 이 그 스크립트의 짝이다.
+ * 스크립트가 하이드레이션 **전에** `data-theme` 을 붙이므로 서버가 보낸 HTML 과
+ * 클라이언트가 기대하는 속성이 달라진다. 이 속성이 없으면 React 는 그것을
+ * 하이드레이션 오류로 보고 가장 가까운 경계부터 클라이언트 렌더로 복구하는데,
+ * 그 과정에서 화면이 깜빡이고 **같은 경계 안의 다른 인라인 스크립트 보정까지 사라진다**
+ * (스크립트는 React 가 DOM 을 다시 만들 때 재실행되지 않는다).
+ * 근거: `node_modules/next/dist/docs/01-app/02-guides/preventing-flash-before-hydration.md`
+ *
+ * **기본 `data-theme` 을 서버에서 찍지 않는다.** 문서 예시는 `data-theme="light"` 를 박아 두지만,
+ * 이 프로젝트의 CSS 는 **속성이 없는 상태 = `prefers-color-scheme` 을 따른다** 로 설계돼 있다.
+ * 기본값을 박으면 "시스템" 선택이 영영 라이트로 고정된다.
  */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className="h-full">
+    <html lang="ko" className="h-full" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
