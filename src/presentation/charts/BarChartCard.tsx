@@ -93,7 +93,9 @@ export function BarChartCard({
     );
   }
 
-  if (state === "loading") {
+  // `theme.ready` 가 false = CSS 변수를 아직 못 읽었다(= 첫 클라이언트 렌더 전).
+  // 그 전에 canvas 를 마운트하면 Chart.js 가 DOM 에 붙지 않은 canvas 를 잡는다.
+  if (state === "loading" || !theme.ready) {
     const skeletonHeight = isNarrow ? 200 : isMid ? 240 : height;
     return (
       <Card title={title} description={description} className={className}>
@@ -160,7 +162,12 @@ export function BarChartCard({
   const options: ChartOptions<"bar"> = {
     responsive: true,
     maintainAspectRatio: false,
-    resizeDelay: 100,
+    // resizeDelay 를 두지 않는다(0).
+    // Chart.js 는 이 값으로 리사이즈 업데이트를 지연시키는데(`_doResize = throttled(mode => this.update(mode), resizeDelay)`),
+    // 그 지연 창 안에서 canvas 가 DOM 에서 떨어지면 뒤늦게 실행된 update() 가
+    // bindResponsiveEvents() → detached() → getMaximumSize() 로 내려가
+    // canvas.parentNode 가 null 이라 TypeError 로 죽는다.
+    resizeDelay: 0,
     indexAxis: horizontal ? "y" : "x",
     interaction: { mode: "nearest", intersect: true },
     animation: reduced ? false : { duration: ANIMATION_DURATION, easing: "easeOutCubic" },
