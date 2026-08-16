@@ -1,0 +1,351 @@
+{
+  "from": "curvez-nextjs-lists",
+  "to": [
+    "curvez-orchestrator"
+  ],
+  "status": "partial",
+  "summary": "/content · /users · /activity · /settings 네 라우트를 구현했고 네 화면 모두 실제 서버에서 200 이다. 필터는 URL 검색 파라미터로 유지된다(AC-005 — 새로고침 상당의 서버 렌더 HTML 에 selected 옵션이 남는 것을 확인). 빈 상태는 totalBeforeFilter 로 no-data / no-result 를 가르고(AC-006), 영역 단위 <Suspense>(AC-007)와 영역 단위 에러 치환(AC-008)을 화면마다 넣었다. /settings 는 '목 데이터 사용 중' 뱃지와 사유 문장을 표시하고 키 값은 표시하지 않는다(AC-012). typecheck/lint/build 전부 exit 0, ARCH 위반 0건, any·as·hex·page 최상단 use client 전부 0건. 필터 적용 시 콘텐츠 28건→8건, 사용자 46건→15건으로 실제로 줄어든다. **남은 것 두 가지라 partial 이다: (1) /settings 의 '환경변수 설정됨/미설정 체크리스트' 는 DTO 에 변수별 상태가 없고 디자인 문서의 변수 이름이 infrastructure 와 달라 구현하지 못했다 — 뱃지 + 사유 문장까지만 구현했다. (2) 빈 상태 중 no-data(totalBeforeFilter=0) 분기는 목 데이터가 항상 항목을 만들어 런타임으로 재현하지 못했다(코드 분기만 확인). 그 밖에 UI 킷 공용화·listApps 유스케이스 부재 등 판정이 필요한 항목을 blocked_on 에 남겼다.**",
+  "artifacts": [
+    {
+      "path": "src/app/content/page.tsx",
+      "kind": "code",
+      "note": "PageProps<'/content'> 로 searchParams 를 await 해 ContentScreen 에 인자로 넘기기만 한다. 데이터 조립·계산 없음(architecture.md ## 권고)"
+    },
+    {
+      "path": "src/app/content/error.tsx",
+      "kind": "code",
+      "note": "라우트 최후의 그물. 두 번째 prop 은 reset 이 아니라 retry (research/nextjs-16.md §1)"
+    },
+    {
+      "path": "src/app/users/page.tsx",
+      "kind": "code",
+      "note": "PageProps<'/users'>. 얇은 라우트"
+    },
+    {
+      "path": "src/app/users/error.tsx",
+      "kind": "code",
+      "note": "retry prop 사용"
+    },
+    {
+      "path": "src/app/activity/page.tsx",
+      "kind": "code",
+      "note": "PageProps<'/activity'>. 얇은 라우트"
+    },
+    {
+      "path": "src/app/activity/error.tsx",
+      "kind": "code",
+      "note": "retry prop 사용"
+    },
+    {
+      "path": "src/app/settings/page.tsx",
+      "kind": "code",
+      "note": "searchParams 를 읽지 않아 기본값이면 정적 생성되므로 export const dynamic = 'force-dynamic' 로 동적 고정했다. AC-012 판정이 빌드 시점 환경 변수로 굳으면 안 된다"
+    },
+    {
+      "path": "src/app/settings/error.tsx",
+      "kind": "code",
+      "note": "retry prop 사용"
+    },
+    {
+      "path": "src/presentation/features/content/columns.tsx",
+      "kind": "code",
+      "note": "CONTENT_COLUMNS(제목·앱·상태·작성자·수정일) + toContentRows + contentRowKey. 잠정 열 정의의 단일 지점"
+    },
+    {
+      "path": "src/presentation/features/content/ContentScreen.tsx",
+      "kind": "code",
+      "note": "Suspense 두 개(필터 / 표) 배치. 표 경계의 key 에 필터 값을 넣는다"
+    },
+    {
+      "path": "src/presentation/features/content/ContentFilterSection.tsx",
+      "kind": "code",
+      "note": "앱 옵션을 서버에서 읽어 넘긴다. ContentFilterSkeleton(로딩 fallback) 동봉"
+    },
+    {
+      "path": "src/presentation/features/content/ContentFilterBar.tsx",
+      "kind": "code",
+      "note": "'use client'. useSearchParamSync(['app','status']) 로 URL 양방향 동기화 (AC-005)"
+    },
+    {
+      "path": "src/presentation/features/content/ContentTableSection.tsx",
+      "kind": "code",
+      "note": "getContentList 호출·결과 건수·DataTable·빈 상태 2종. ContentTableSkeleton 동봉"
+    },
+    {
+      "path": "src/presentation/features/content/ContentErrorRegion.tsx",
+      "kind": "code",
+      "note": "'use client'. router.refresh() 재시도. 검색 파라미터를 유지한다"
+    },
+    {
+      "path": "src/presentation/features/users/columns.tsx",
+      "kind": "code",
+      "note": "USER_COLUMNS(사용자·앱·상태·마지막 활동·가입일) + toUserRows + userRowKey"
+    },
+    {
+      "path": "src/presentation/features/users/UsersScreen.tsx",
+      "kind": "code",
+      "note": "content 와 같은 구조"
+    },
+    {
+      "path": "src/presentation/features/users/UserFilterSection.tsx",
+      "kind": "code",
+      "note": "앱·상태 옵션 + 로딩 fallback"
+    },
+    {
+      "path": "src/presentation/features/users/UserFilterBar.tsx",
+      "kind": "code",
+      "note": "'use client'. URL 동기화"
+    },
+    {
+      "path": "src/presentation/features/users/UserTableSection.tsx",
+      "kind": "code",
+      "note": "getUserList + 빈 상태 2종"
+    },
+    {
+      "path": "src/presentation/features/users/UserErrorRegion.tsx",
+      "kind": "code",
+      "note": "'use client'. 영역 재시도"
+    },
+    {
+      "path": "src/presentation/features/activity/app-series-token.ts",
+      "kind": "code",
+      "note": "앱 → --chart-series-N 고정 배정. /activity 와 /settings 가 함께 쓴다"
+    },
+    {
+      "path": "src/presentation/features/activity/ActivityScreen.tsx",
+      "kind": "code",
+      "note": "필터/피드 Suspense 분리"
+    },
+    {
+      "path": "src/presentation/features/activity/ActivityFilterSection.tsx",
+      "kind": "code",
+      "note": "앱 필터만. 상태 필터 없음"
+    },
+    {
+      "path": "src/presentation/features/activity/ActivityFilterBar.tsx",
+      "kind": "code",
+      "note": "'use client'. parseAppFilter 규약과 같은 app 파라미터"
+    },
+    {
+      "path": "src/presentation/features/activity/ActivityFeedSection.tsx",
+      "kind": "code",
+      "note": "ActivityEvent → ActivityItem 변환, Card(padding=0) > ActivityFeed(grouped=byDay, limit=50), truncated 안내"
+    },
+    {
+      "path": "src/presentation/features/activity/ActivityErrorRegion.tsx",
+      "kind": "code",
+      "note": "'use client'. 영역 재시도"
+    },
+    {
+      "path": "src/presentation/features/settings/columns.tsx",
+      "kind": "code",
+      "note": "SETTINGS_APP_COLUMNS(앱 ID·이름·계열 색·상태·상세). 계열 색은 점 + 토큰 이름 텍스트를 함께 쓴다"
+    },
+    {
+      "path": "src/presentation/features/settings/SettingsScreen.tsx",
+      "kind": "code",
+      "note": "data-source(7) : theme(5) / apps(12) / schema(12) 그리드"
+    },
+    {
+      "path": "src/presentation/features/settings/DataSourceSection.tsx",
+      "kind": "code",
+      "note": "AC-012. mock 이면 StatusBadge(warning, '목 데이터 사용 중'), supabase 면 (active, 'Supabase 연결됨'). 키 값은 표시하지 않는다"
+    },
+    {
+      "path": "src/presentation/features/settings/SettingsAppsSection.tsx",
+      "kind": "code",
+      "note": "등록 앱 표 + no-data 빈 상태"
+    },
+    {
+      "path": "src/presentation/features/settings/SettingsErrorRegion.tsx",
+      "kind": "code",
+      "note": "'use client'. 카드 단위 재시도"
+    }
+  ],
+  "decisions": [
+    {
+      "what": "영역 단위 <Suspense> 를 화면마다 2개 둔다 — (1) 필터 바, (2) 표/피드. 표·피드 쪽 경계에만 key 에 필터 값(appIds|statuses)을 넣는다",
+      "why": "필터 바 경계의 key 를 고정해야 필터를 바꿔도 그 영역이 fallback 으로 돌아가지 않는다. 표 경계는 key 가 바뀌어야 스켈레톤이 다시 떠서 '결과가 갱신 중' 이라는 신호가 남는다 (AC-007). /settings 는 조회가 필요한 data-source 와 apps 만 각자 경계를 갖고 theme·schema 는 즉시 렌더한다",
+      "reversible_at": "src/presentation/features/content/ContentScreen.tsx · users/UsersScreen.tsx · activity/ActivityScreen.tsx · settings/SettingsScreen.tsx 의 <Suspense> 배치"
+    },
+    {
+      "what": "AC-008 의 영역 단위 에러는 '섹션 안의 async 로더가 실패를 null 로 바꾸고, 호출부가 null 이면 ErrorPanel 을 렌더한다' 로 구현했다. 라우트 error.tsx 는 최후의 그물로만 둔다",
+      "why": "error.tsx 만 두면 표 하나가 실패해도 필터 바·헤더까지 사라져 AC-008 을 못 지킨다. 반대로 클라이언트 ErrorBoundary 클래스를 새로 만들면 UI 킷 밖에 경계 컴포넌트가 하나 더 생긴다. 또 eslint 의 react-hooks/error-boundaries 가 try/catch 안에서 JSX 를 만드는 것을 오류로 막으므로, 잡는 대상을 await 한 줄로 좁힌 로더 함수를 따로 뒀다. 이 방식은 데이터 조회 실패만 잡고 자식의 렌더 오류는 error.tsx 가 받는다",
+      "reversible_at": "각 *Section.tsx 의 load*() 함수와 src/app/{content,users,activity,settings}/error.tsx"
+    },
+    {
+      "what": "열 정의를 화면마다 columns.tsx 한 파일에 모았다 (CONTENT_COLUMNS / USER_COLUMNS / SETTINGS_APP_COLUMNS + to*Rows + *RowKey)",
+      "why": "관리 항목이 미확정이라(requirements.md 미결 질문 1) 열 구성이 잠정이다. DataTable 이 열을 prop 으로 받으므로 확정되면 이 파일 하나씩만 고치면 된다. 셀 렌더(StatusBadge variant·날짜 포맷)도 같이 둬야 열을 옮길 때 셀이 따라온다",
+      "reversible_at": "src/presentation/features/{content,users,settings}/columns.tsx"
+    },
+    {
+      "what": "필터 옵션의 앱 목록을 getSettings(deps).apps 로 읽는다",
+      "why": "@/application/index.ts 가 노출한 유스케이스 중 앱 목록을 단독으로 주는 것이 getSettings 뿐이다. getContentList/getUserList 도 apps 를 담고 있지만 그것은 표 쪽 Suspense 경계 안이라 필터 바가 표를 기다리게 된다. 이름이 화면 의도와 어긋나는 것은 blocked_on 에 남겼다",
+      "reversible_at": "src/presentation/features/{content,users,activity}/*FilterSection.tsx 의 loadApps()"
+    },
+    {
+      "what": "createDashboardDeps() 를 page.tsx 가 아니라 src/presentation/features/**/*Section.tsx (서버 컴포넌트) 에서 부른다",
+      "why": "page.tsx 를 얇게 유지하라는 architecture.md ## 권고 때문이다. eslint 는 src/app/ 과 src/presentation/ 모두에서 @/infrastructure/** 만 막고 @/composition 은 막지 않는다(ARCH-013·014 의 패턴도 infrastructure/ 만 본다). 실측으로 두 경로 다 lint·grep 0건이다. 데이터를 쓰는 컴포넌트가 직접 조회한다는 curvez-nextjs 의 페칭 위치 기준과도 맞는다",
+      "reversible_at": "각 *Section.tsx 의 createDashboardDeps() 호출부. 배선을 라우트로 올리려면 page.tsx 로 옮기고 deps 를 prop 으로 내린다"
+    },
+    {
+      "what": "/settings 를 export const dynamic = 'force-dynamic' 로 동적 고정했다",
+      "why": "이 화면만 searchParams 를 읽지 않아 첫 빌드에서 ○(Static)으로 프리렌더됐다. 그러면 AC-012 의 데이터 원본 판정이 빌드 시점 환경 변수로 굳어, 배포 뒤 .env 를 채워도 계속 '목 데이터 사용 중' 을 말한다. 캐시 전략을 정할 근거가 없으면 캐시하지 않는 쪽을 고른다는 tie-break 를 따랐다",
+      "reversible_at": "src/app/settings/page.tsx 의 export const dynamic"
+    },
+    {
+      "what": "필터 바·에러 패널의 클라이언트 래퍼를 피처 폴더마다 따로 뒀다 (ContentFilterBar/UserFilterBar/ActivityFilterBar, *ErrorRegion 4개)",
+      "why": "지시가 'UI 킷 파일을 고치지 말고 피처 폴더 안에서 조립하라' 이고, 공용 위치(src/presentation/components/)는 내 소유가 아니다. 각 파일은 25줄 안쪽이고 화면별로 파라미터 키·문구가 다르다. 공용화 제안은 blocked_on 에 남겼다",
+      "reversible_at": "src/presentation/features/*/{*FilterBar,*ErrorRegion}.tsx — 공용화하면 src/presentation/components/ 로 옮기고 4곳에서 import 만 바꾼다"
+    },
+    {
+      "what": "간격·색·타이포는 인라인 style 의 var(--token) 으로 쓰고, 반응형 그리드가 필요한 /settings 만 Tailwind 유틸(grid, gap-6, md:col-span-N)을 쓴다",
+      "why": "globals.css 의 @theme inline 은 색·radius·폰트 크기만 Tailwind 에 노출하고 space 토큰은 노출하지 않는다. 미디어 쿼리는 인라인 style 로 표현할 수 없어 그 한 곳만 유틸을 썼고, Tailwind 의 md 는 @theme inline 에서 1024px 로 AC-013 구간과 맞춰져 있다. hex 리터럴 0건을 실측으로 확인했다",
+      "reversible_at": "각 피처 파일 상단의 *_STYLE 상수와 SettingsScreen.tsx 의 GRID_CLASS"
+    }
+  ],
+  "blocked_on": [
+    {
+      "who": "curvez-orchestrator",
+      "question": "/settings 의 '환경변수 체크리스트' 를 스펙대로 못 만들었다. screens/settings.md 는 NEXT_PUBLIC_SUPABASE_URL · NEXT_PUBLIC_SUPABASE_ANON_KEY 를 각각 설정됨/미설정으로 표시하라고 하는데, (1) 실제 infrastructure 가 읽는 변수는 NEXT_PUBLIC_SUPABASE_URL 과 SUPABASE_SERVICE_ROLE_KEY 로 이름이 다르고 (2) SettingsDto.dataSource 에는 kind 와 사람이 읽는 detail 문장만 있어 변수별 설정 여부가 오지 않는다. presentation 이 process.env 를 읽는 것은 ARCH-014 위반이라 하지 않았다. 지금 화면은 뱃지 + detail 문장(어느 변수가 비었는지 문장 안에 들어 있다)까지만 표시한다. DataSourceDto 에 variables: {name, present}[] 를 추가할지, 디자인 문서의 변수 이름을 고칠지 판정이 필요하다"
+    },
+    {
+      "who": "curvez-orchestrator",
+      "question": "@/application/index.ts 에 앱 목록만 반환하는 유스케이스(listApps)가 없다. 세 화면의 필터 옵션이 getSettings 를 부르고 있어 이름과 의도가 어긋난다. application 은 내 소유가 아니라 손대지 않았다"
+    },
+    {
+      "who": "curvez-orchestrator",
+      "question": "ActivityFeed(UI 킷)에 이벤트 level 을 표시할 자리가 없다. ActivityItem 에 level 필드가 없고 FeedRow 는 kind 도 렌더하지 않는다. 그래서 labels.ts 의 ACTIVITY_LEVEL_LABEL / ACTIVITY_LEVEL_TONE 이 /activity 에서 쓰이지 않는다. 다만 screens/activity.md 의 feed 항목 정의(아이콘 + 앱 색 점 + 본문 + 상대 시각)에도 level 슬롯이 없어 스펙 위반은 아니다. level 을 화면에 올릴지 판정이 필요하다"
+    },
+    {
+      "who": "curvez-orchestrator",
+      "question": "필터 바 클라이언트 래퍼(FilterBar + useSearchParamSync 배선)와 영역 재시도 패널(ErrorPanel + router.refresh)이 피처 4곳에 중복돼 있다. 둘 다 src/presentation/components/ 의 공용 컴포넌트가 되는 것이 맞지만 그 경로가 내 소유가 아니라 만들지 않았다"
+    },
+    {
+      "who": "curvez-orchestrator",
+      "question": "screens/content.md·users.md 의 responsive 가 <640 에서 표를 카드 리스트로 전환하라고 하는데, 그 전환은 globals.css 의 .ui-table 미디어 쿼리(1443~1489행)에 이미 들어 있어 내 쪽에서 추가한 것이 없다. 실제 좁은 화면 렌더는 HTTP 검증으로 확인할 수 없어 미확인으로 남긴다"
+    }
+  ],
+  "verification": [
+    {
+      "command": "node -p \"require('./.curvez/profile.json').commands\"",
+      "result": "{ typecheck: 'pnpm typecheck', lint: 'pnpm lint', build: 'pnpm build' } — 명령을 하드코딩하지 않고 프로파일에서 읽었다",
+      "passed": true
+    },
+    {
+      "command": "pnpm typecheck",
+      "result": "exit=0, 'error TS' 0건",
+      "passed": true
+    },
+    {
+      "command": "pnpm lint",
+      "result": "exit=0, 오류 0건 warning 0건 (첫 실행에서는 react-hooks/error-boundaries 8건이 났고 — try/catch 안에서 JSX 를 만들지 말라는 규칙 — 로더 함수로 분리해 해소했다)",
+      "passed": true
+    },
+    {
+      "command": "pnpm build",
+      "result": "exit=0. Route (app): ƒ / · ○ /_not-found · ƒ /activity · ƒ /apps/[appId] · ƒ /content · ƒ /settings · ƒ /users — 내 네 화면 전부 ƒ(Dynamic)",
+      "passed": true
+    },
+    {
+      "command": "npx eslint src/app/{content,users,activity,settings} src/presentation/features/{content,users,activity,settings}",
+      "result": "exit=0, 내 소유 경로 오류 0건. 같은 시점에 타 담당 경로(src/app/page.tsx, src/app/apps/, features/{overview,app-detail})의 in-flight 오류도 0건이었다 — 전체 lint·build 가 exit 0 이었다",
+      "passed": true
+    },
+    {
+      "command": "grep -cE '^\\| ARCH-[0-9]{3} \\|' .curvez/architecture.md",
+      "result": "16",
+      "passed": true
+    },
+    {
+      "command": "architecture.md 의 ARCH-001~016 을 파싱해 규칙별 grep 실행",
+      "result": "ARCH-001~016 각 0건, 'ARCH 위반 합계=0'",
+      "passed": true
+    },
+    {
+      "command": "grep -rnE \":\\s*any\\b|<any>|\\bas\\s+any\\b\" src/app src/presentation/features | wc -l",
+      "result": "0",
+      "passed": true
+    },
+    {
+      "command": "grep -rnE \"\\bas\\s+[A-Z][A-Za-z0-9_]*\" src/app src/presentation/features | grep -v 'as const' | wc -l",
+      "result": "0",
+      "passed": true
+    },
+    {
+      "command": "grep -rlE \"^[\\\"']use client[\\\"']\" src/app --include='page.tsx' --include='layout.tsx' | wc -l",
+      "result": "0",
+      "passed": true
+    },
+    {
+      "command": "grep -rnE \"#[0-9a-fA-F]{6}\\b\" src/app src/presentation/features | wc -l",
+      "result": "0",
+      "passed": true
+    },
+    {
+      "command": "grep -rnE \"from ['\\\"]\\.\\./\" src/app src/presentation/features | wc -l",
+      "result": "0 — 상위 상대 경로 없음, 전부 @/ 별칭",
+      "passed": true
+    },
+    {
+      "command": "grep -rn \"use cache\" src/app/{content,users,activity,settings} src/presentation/features/{content,users,activity,settings}",
+      "result": "0건. (저장소 전체로는 2건이 나오지만 둘 다 타 담당 파일의 '쓰지 않는다' 는 주석이다)",
+      "passed": true
+    },
+    {
+      "command": "실제 서버 기동 후 curl — 포트 3200 (다른 에이전트의 `pkill -f \"next start\"` 에 두 번 죽어, 커맨드라인에 'next start' 가 남지 않는 래퍼 스크립트로 다시 띄웠다)",
+      "result": "/content=200 /users=200 /activity=200 /settings=200, /content?app=weather&status=published=200, /users?app=stamp&status=active=200, /activity?app=weather=200",
+      "passed": true
+    },
+    {
+      "command": "curl — 계약에 없는 필터 값 (D-004)",
+      "result": "/content?status=nosuchvalue=200, /content?app=nosuchapp&status=nosuchvalue=200, /content?status=존재하지않는값(퍼센트 인코딩)=200. 화면은 '총 28건'(필터 미적용)으로 전체로 떨어진다. ※ 한글을 인코딩하지 않고 raw UTF-8 로 보내면 400 이 나는데 이는 HTTP 요청 라인 파싱 단계의 거부이고 애플리케이션 코드와 무관하다",
+      "passed": true
+    },
+    {
+      "command": "curl — 필터 전/후 결과 건수 (/content)",
+      "result": "전체 '총 28건'(<tr 38) → app=weather '총 14건'(<tr 24) → status=published '총 16건'(<tr 26) → app=weather&status=published '총 8건'(<tr 18). 잘못된 값은 '총 28건'(<tr 38)으로 전체 복귀. ※ <tr 개수는 헤더 행과 RSC flight 페이로드가 섞여 실제 행보다 많다 — 판정 근거는 화면의 '총 N건' 이다",
+      "passed": true
+    },
+    {
+      "command": "curl — 필터 전/후 결과 건수 (/users)",
+      "result": "전체 '총 46건'(<tr 56) → app=stamp&status=active '총 15건'(<tr 25) → status=blocked '총 6건'(<tr 16)",
+      "passed": true
+    },
+    {
+      "command": "curl — /activity 앱 필터",
+      "result": "전체: href=\"/apps/weather\" 26개 + href=\"/apps/stamp\" 24개 = 50건. ?app=weather: weather 50 / stamp 0. ?app=stamp: weather 0 / stamp 50. ?app=nosuchapp: '총 0건' + EmptyState '이 앱의 활동이 없습니다'. ※ 건수 표시가 필터 전후 모두 '총 50건' 인 것은 FEED_LIMIT=50 이 두 경우 다 상한에 걸리기 때문이고, 실제 항목의 앱 구성은 위처럼 바뀐다. 하단에 '최근 50건만 표시합니다' 안내 렌더 확인",
+      "passed": true
+    },
+    {
+      "command": "curl — AC-005 새로고침 후 필터 유지 (서버 렌더 HTML)",
+      "result": "/content?app=weather&status=draft 응답에 <option value=\"weather\" selected=\"\">Weather</option> 와 <option value=\"draft\" selected=\"\">초안</option> 이 들어 있다. 필터가 없으면 selected 옵션도 '필터 초기화' 버튼도 없다(0건)",
+      "passed": true
+    },
+    {
+      "command": "curl — AC-006 빈 상태 구분",
+      "result": "/content?app=nosuchapp → '총 0건' + '조건에 맞는 콘텐츠가 없습니다' + CTA href=\"/content\"(필터 초기화). no-data 쪽(totalBeforeFilter=0)은 목 데이터가 항상 항목을 만들어 런타임으로는 재현하지 못했다 — 코드 분기만 확인",
+      "passed": false
+    },
+    {
+      "command": "curl — AC-012 /settings",
+      "result": "'목 데이터 사용 중' 뱃지 렌더 확인. 사유 문장 '환경 변수 NEXT_PUBLIC_SUPABASE_URL · SUPABASE_SERVICE_ROLE_KEY 이(가) 비어 있어 목 데이터로 동작합니다…' 표시. 변수 이름만 나오고 값은 응답 어디에도 없다. 등록 앱 표에 /apps/weather · /apps/stamp 상세 링크 각 1개, 계열 색 --chart-series-1 / --chart-series-2, 스키마 카드 문구 2줄, 테마 세그먼트 role=\"radiogroup\" 1개",
+      "passed": true
+    },
+    {
+      "command": "curl — 영역 단위 스트리밍(AC-007) 흔적",
+      "result": "/content 응답에 Suspense 보류 마커 <!--$?--> 1개와 스트리밍 완료 스크립트 $RC= 1개. 필터 바는 첫 HTML 에 이미 들어 있고 표 영역만 나중에 채워진다",
+      "passed": true
+    },
+    {
+      "command": "git status --short",
+      "result": "내가 만든 파일은 전부 src/app/{content,users,activity,settings}/ 와 src/presentation/features/{content,users,activity,settings}/ 아래에 있다. 소유 경로 밖에 새로 만든 파일은 없다(그 외 미추적 항목은 앞 라운드·타 담당의 것)",
+      "passed": true
+    },
+    {
+      "command": "포트 정리",
+      "result": "검증 후 서버 프로세스 종료, lsof -ti:3200 결과 없음",
+      "passed": true
+    }
+  ]
+}

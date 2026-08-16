@@ -1,0 +1,211 @@
+{
+  "from": "curvez-nextjs-infra",
+  "to": ["curvez-nextjs", "curvez-orchestrator"],
+  "status": "done",
+  "summary": "src/infrastructure/ 12개 파일과 src/composition.ts 1개, 총 13개 파일로 인프라 레이어와 컴포지션 루트를 구현했다. config/ 는 환경변수를 읽는 유일한 지점이고 NEXT_PUBLIC_SUPABASE_URL·SUPABASE_SERVICE_ROLE_KEY 가 둘 다 채워졌을 때만 supabase 모드다(AC-012). mock/ 은 6개 포트를 결정적 시드 난수(mulberry32 + FNV-1a)로 구현했다 — 앱 2개(weather·stamp), 앱×지표 계열 10개(계열당 60점, 요청 시 days 만큼 잘라 반환), 활동 이벤트 124건(11종 kind, info 37/warning 7/error 6이 피드 50건 안에 섞임), 콘텐츠 28건(published 16/draft 8/archived 4), 사용자 46명(active 28/dormant 12/blocked 6, 두 앱 모두 소속 14명). supabase/ 는 같은 6개 포트를 0001_dashboard_schema.sql 의 6개 테이블에 대고 구현했고, 응답을 unknown 으로 받아 mapper/ 의 타입 가드로 좁힌 뒤 형태가 어긋난 행은 버리고 개수를 console.warn 으로 남긴다. **Supabase 구현은 실제 인스턴스에 대고 검증하지 않았다 — 프로젝트가 아직 없다. 타입체크·린트 통과와 매퍼 단위 실호출만 확인한 상태다.** 목 구현은 createDashboardDeps() 로 실제 배선해 유스케이스 6종을 호출한 검증 22건과 매퍼 실호출 7건이 전부 통과했고, 같은 입력 2회 호출의 JSON 이 완전히 동일함을 확인했다. 내 소유 경로의 typecheck·lint 오류는 0건이고, 타 담당(src/presentation/)의 in-flight 오류 typecheck 2건·lint 3건은 손대지 않았다.",
+  "artifacts": [
+    {
+      "path": "src/infrastructure/config/data-source-config.ts",
+      "kind": "code",
+      "note": "환경변수를 읽는 유일한 지점. readDataSourceConfig() 하나만 export. 판별 유니온 { mode: 'supabase' | 'mock' }. 클라이언트 컴포넌트 import 금지 경고를 주석으로 남겼다"
+    },
+    {
+      "path": "src/infrastructure/mock/prng.ts",
+      "kind": "code",
+      "note": "mulberry32 결정적 의사난수 + FNV-1a 시드 해시. createRandom · hashSeed · intBetween · pick · shuffle · distribute"
+    },
+    {
+      "path": "src/infrastructure/mock/profiles.ts",
+      "kind": "code",
+      "note": "목 데이터의 유일한 하드코딩 지점. 앱 2개(weather · stamp) 등록 정보, 앱별 지표 성격, 이벤트 종류·가중치·메시지 템플릿, 콘텐츠 소재, 사용자 이름 소재"
+    },
+    {
+      "path": "src/infrastructure/mock/dataset.ts",
+      "kind": "code",
+      "note": "기준 날짜 하나로 데이터셋 전체를 결정적으로 만든다. 지표 60일 시계열(추세×주간리듬×파동×잡음+스파이크), 이벤트 124건, 콘텐츠 28건, 사용자 46명"
+    },
+    {
+      "path": "src/infrastructure/mock/repositories.ts",
+      "kind": "code",
+      "note": "6개 포트의 목 구현. 빈 배열 = 전체 규약. 데이터셋을 날짜별로 캐시해 같은 날 안에서는 값이 흔들리지 않는다"
+    },
+    { "path": "src/infrastructure/mock/index.ts", "kind": "code", "note": "목 구현 배럴" },
+    {
+      "path": "src/infrastructure/mapper/row.ts",
+      "kind": "code",
+      "note": "외부 입력을 좁히는 원시 타입 가드. isRow · mapRows(버린 행 수 반환) · readText · readNumber · readUnion · readIsoDateTime · readIsoDate"
+    },
+    {
+      "path": "src/infrastructure/mapper/dashboard-mapper.ts",
+      "kind": "code",
+      "note": "DB 행(snake_case) → 도메인 객체(camelCase). mapAppRow · mapMetricRow · toMetricSeries · mapActivityRow · mapContentRow · mapUserAppRow · mapUserRow. 비즈니스 계산 없음"
+    },
+    { "path": "src/infrastructure/mapper/index.ts", "kind": "code", "note": "매퍼 배럴" },
+    {
+      "path": "src/infrastructure/supabase/client.ts",
+      "kind": "code",
+      "note": "서버 전용 클라이언트(persistSession:false · autoRefreshToken:false · detectSessionInUrl:false)와 describeProjectHost(키 없이 호스트만)"
+    },
+    {
+      "path": "src/infrastructure/supabase/repositories.ts",
+      "kind": "code",
+      "note": "6개 포트의 Supabase 구현. apps · app_metrics · activity_events · content_items · managed_users · managed_user_apps 조회. 미검증"
+    },
+    { "path": "src/infrastructure/supabase/index.ts", "kind": "code", "note": "Supabase 구현 배럴" },
+    {
+      "path": "src/composition.ts",
+      "kind": "code",
+      "note": "컴포지션 루트 51줄. createDashboardDeps(): DashboardDeps. config 판정으로 supabase/mock 을 고르고 systemClock 을 주입한다"
+    }
+  ],
+  "decisions": [
+    {
+      "what": "시드 난수는 mulberry32, 시드 유도는 FNV-1a 32비트로 직접 구현했다",
+      "why": "결정성이 요구사항이라 전역 난수 함수를 쓸 수 없고, 의존을 추가하지 말라는 지시가 있었다. mulberry32 는 상태가 32비트 하나뿐이라 20줄이면 끝나고 주기 2^32 가 목 데이터 규모(수천 건)에서 반복되지 않는다. 시드는 `${appId}:${key}:${today}` 처럼 문자열로 만들고 FNV-1a 로 숫자로 바꿔, 같은 날 같은 계열은 언제나 같은 수열을 받는다. 검증: 같은 입력 2회 호출과 새 인스턴스 호출의 DTO JSON 이 37984자 전부 동일(3-way 비교)",
+      "reversible_at": "src/infrastructure/mock/prng.ts:createRandom"
+    },
+    {
+      "what": "지표 값을 4겹으로 쌓았다 — 완만한 우상향 추세 × 주말 감소 × 사인 파동 × 잡음, 그리고 창 안의 스파이크 0~2회",
+      "why": "밋밋한 난수를 쓰면 차트가 수평선 위의 노이즈가 되어 추이·비교 차트가 의미를 잃는다. 스파이크는 앞 5일·뒤 4일을 피해 앉힌다 — 마지막 날이 스파이크면 KPI 의 전일 대비 증감이 매번 극단값이 되고 화면이 '매일 폭등' 으로 보인다. 검증: weather sessions 평일평균 22360 vs 주말평균 19389(비율 0.867), 최근 7일 [24087,24424,23748,24792,24835,22273,22224]",
+      "reversible_at": "src/infrastructure/mock/profiles.ts (값) · src/infrastructure/mock/dataset.ts:buildSeries (규칙)"
+    },
+    {
+      "what": "앱 성격을 지표에 반영했다. weather 는 requests 가 크고 retention 이 낮으며, stamp 는 requests 가 작고 retention 이 높으면서 계속 오른다. errorRate 는 0.1~3% 로 clamp 하고 weather 2회 · stamp 1회 스파이크를 뒀다",
+      "why": "두 앱이 같은 모양이면 앱별 비교 차트(도넛·막대)와 앱 상세 화면이 서로 구분되지 않는다. 날씨 앱은 조회가 잦고 필요할 때만 열어 보므로 요청 수가 크고 리텐션이 낮은 것이 자연스럽고, 스탬프 앱은 재방문이 핵심이라 반대다. 검증: requests weather=202161 vs stamp=22448, retention weather=43.5 vs stamp=66.3, errorRate weather 0.37~1.99 · stamp 0.52~2.00 (전 구간 0.1~3 안)",
+      "reversible_at": "src/infrastructure/mock/profiles.ts 의 WEATHER.metrics · STAMP.metrics"
+    },
+    {
+      "what": "목 데이터 규모를 지표 계열당 60점 · 이벤트 124건 · 콘텐츠 28건 · 사용자 46명으로 잡았다",
+      "why": "요구 최소치는 각각 30일 이상 · 60건 이상 · 24건 이상 · 40명 이상이다. 지표는 보관 창을 60일로 두고 요청받은 days 만큼 잘라 준다 — 화면이 창을 30일에서 넓혀도 데이터가 비지 않는다. 이벤트는 활동 피드 limit 50 과 앱 상세의 집계 limit 200 을 모두 채워야 요일 분포·종류 비중 차트의 표본이 얇지 않다. 상태 분포는 추첨이 아니라 개수 배분(distribute)이라 값마다 최소 1건이 보장된다 — 추첨으로 하면 blocked 0명이 나오는 실행이 생기고 그때 상태 필터가 빈다. 검증: 콘텐츠 published 16/draft 8/archived 4, 사용자 active 28/dormant 12/blocked 6, 두 앱 모두 소속 14명, 피드 50건 안의 레벨 info 37/warning 7/error 6, kind 11종",
+      "reversible_at": "src/infrastructure/mock/dataset.ts 의 METRIC_HORIZON_DAYS · EVENT_COUNTS · CONTENT_COUNT_PER_APP · USER_COUNT · DUAL_APP_USER_COUNT"
+    },
+    {
+      "what": "Clock 은 `Clock` 인터페이스가 아니라 `() => Date` 함수 타입으로 리포지터리 팩토리에 넘긴다. 실제 구현(`{ now: () => new Date() }`)은 src/composition.ts 에 있다",
+      "why": "`Clock` 은 application 이 선언한 타입이라 infrastructure 가 그것을 import 하면 아키텍처 문서의 의존 방향(infrastructure → domain)에 없는 화살표가 생긴다. lint 는 막지 않지만 다이어그램과 코드가 어긋난다. 함수 타입 하나로 받으면 구조적으로 동일하면서 레이어 간 import 가 0이다. 목 리포지터리는 이 시계로 기준 날짜를 얻고, 날짜가 바뀌기 전까지 데이터셋을 캐시한다",
+      "reversible_at": "src/infrastructure/mock/repositories.ts:NowFn · src/infrastructure/supabase/repositories.ts:NowFn · src/composition.ts:systemClock"
+    },
+    {
+      "what": "Supabase 응답은 unknown 으로 받아 mapRows + 필드별 read* 가드로 좁힌다. 필수 컬럼이 하나라도 어긋나면 그 행을 버리고 dropped 를 세어 console.warn 으로 남긴다",
+      "why": "as 단언은 검사 없이 타입만 바꿔치기해서, 스키마가 어긋난 순간 undefined 가 화면까지 흘러가고 그때는 어느 컬럼이 문제였는지 알 수 없다. 부분적으로 채워진 도메인 객체를 만드는 것보다 한 행이 사라지는 편이 원인을 찾기 쉽고, 개수를 남기면 '데이터가 없는 것' 과 '스키마가 어긋난 것' 이 구분된다. nullable 컬럼(actor · author · last_seen_at)은 형태가 어긋나도 행을 버리지 않고 null 로 둔다. 검증: 매퍼 실호출 7건에서 status 'zombie' · level 'fatal' · ContentStatus 계약 밖 'active' · 날짜 형식 오류 · 행이 아닌 값 · user_id null 이 전부 정확히 버려지고 개수가 맞았다",
+      "reversible_at": "src/infrastructure/mapper/row.ts · src/infrastructure/mapper/dashboard-mapper.ts"
+    },
+    {
+      "what": "AppStatus · ActivityLevel · MetricKey · MetricUnit 의 허용 값 배열을 mapper 안에 다시 선언했다. ContentStatus · UserStatus 는 도메인이 export 한 CONTENT_STATUSES · USER_STATUSES 를 그대로 쓴다",
+      "why": "도메인이 앞 네 종류에 대해서는 값 배열을 export 하지 않는다. 타입만으로는 런타임 검사를 만들 수 없어 목록이 필요했다. 도메인의 union 을 넓히면 이 배열도 함께 고쳐야 하므로, 도메인이 나중에 APP_STATUSES 같은 배열을 export 하면 여기를 지우고 그것을 쓰는 것이 옳다",
+      "reversible_at": "src/infrastructure/mapper/dashboard-mapper.ts 의 APP_STATUSES · ACTIVITY_LEVELS · METRIC_KEYS · METRIC_UNITS"
+    },
+    {
+      "what": "SupabaseUserRepository 는 managed_user_apps 를 앱 필터 없이 전부 읽은 뒤 메모리에서 조인하고, 필요한 user id 목록을 .in('id', ...) 으로 넘긴다",
+      "why": "앱 필터가 걸려도 화면은 그 사용자가 속한 **앱 전부**를 보여줘야 한다(ManagedUser.appIds). 조인 질의에 필터를 밀어넣으면 필터에 걸린 앱만 appIds 에 남아 화면이 거짓을 말한다. 대신 사용자 수가 수만 명 규모가 되면 id 목록이 URL 길이 한계에 걸린다 — 그때는 뷰나 RPC 로 옮겨야 한다. 관리 항목이 미정인 지금 단계에서는 질의 2번이 가장 단순하다",
+      "reversible_at": "src/infrastructure/supabase/repositories.ts:createUserRepository"
+    },
+    {
+      "what": "Supabase 조회가 실패하면 예외를 던진다. 빈 배열로 삼키지 않는다",
+      "why": "빈 배열을 돌려주면 화면이 '아직 없음'(no-data) 을 보여주고 관리자는 장애를 눈치채지 못한다. AC-006 의 빈 상태 두 종과 장애는 다른 것이다. 던지면 라우트의 에러 경계가 받아 해당 영역만 에러 패널로 바뀐다(AC-008)",
+      "reversible_at": "src/infrastructure/supabase/repositories.ts:failOnError"
+    },
+    {
+      "what": "MockAdapters 와 SupabaseAdapters 를 각 하위 폴더에 따로 선언했다. 공용 타입 하나로 합치지 않았다",
+      "why": "합치려면 두 하위 폴더 중 하나가 다른 쪽을 참조하거나 infrastructure 최상위에 새 파일을 만들어야 한다. 앞은 목 구현을 지울 때 supabase 구현이 함께 깨지고, 뒤는 architecture.md 의 폴더 구조(supabase/ · mock/ · mapper/ · config/)에 없는 자리다. 6줄짜리 인터페이스 두 벌은 구조적 타이핑으로 컴포지션 루트에서 검사되므로 어긋나면 typecheck 가 잡는다",
+      "reversible_at": "src/infrastructure/mock/repositories.ts:MockAdapters · src/infrastructure/supabase/repositories.ts:SupabaseAdapters"
+    },
+    {
+      "what": "MetricRepository.listSeries 의 keys 도 '빈 배열 = 전체' 로 해석한다. 포트 주석은 appIds 에 대해서만 그렇게 적혀 있다",
+      "why": "빈 배열을 '아무것도 아님' 으로 읽으면 keys:[] 요청이 항상 0건을 돌려주고, 그 0건은 데이터가 없는 것과 구별되지 않는다. 프로젝트 전체가 '빈 배열 = 전체' 규약을 쓰므로 같은 자리에서 규칙이 갈리지 않게 맞췄다. 유스케이스 6종은 전부 keys 를 명시하므로 실제 동작에는 영향이 없다",
+      "reversible_at": "src/infrastructure/mock/repositories.ts:listSeries · src/infrastructure/supabase/repositories.ts:createMetricRepository"
+    },
+    {
+      "what": "composition.ts 가 @/infrastructure/supabase 를 정적 import 한다. 목 모드에서도 @supabase/supabase-js 가 번들에 들어온다",
+      "why": "동적 import 로 바꾸면 createDashboardDeps() 가 async 가 되고 계약(`createDashboardDeps(): DashboardDeps`)이 깨진다. 이 모듈은 서버에서만 실행되므로 클라이언트 번들 크기에는 영향이 없다. 서버 번들이 커지는 것이 문제가 되면 그때 팩토리를 async 로 올리고 호출부를 함께 고친다",
+      "reversible_at": "src/composition.ts"
+    }
+  ],
+  "blocked_on": [],
+  "verification": [
+    {
+      "command": "node -p \"require('./.curvez/profile.json').commands\"",
+      "result": "{ typecheck: 'pnpm typecheck', lint: 'pnpm lint', build: 'pnpm build' } — 명령을 프로파일에서 읽었다",
+      "passed": true
+    },
+    {
+      "command": "pnpm typecheck",
+      "result": "typecheck exit=2, 오류 총 2건. **내 소유 경로(src/infrastructure · src/composition.ts) 오류 0건.** 2건 전부 타 담당의 in-flight 파일 src/presentation/motion/Reveal.tsx (TS2322 ref 타입 불일치, TS2590 union 너무 복잡). 손대지 않았다",
+      "passed": true
+    },
+    {
+      "command": "pnpm lint",
+      "result": "lint exit=1, ✖ 3 problems (3 errors, 0 warnings). **3건 전부 타 담당의 in-flight 파일**: src/presentation/components/Skeleton.tsx:49, src/presentation/hooks/use-theme.ts:50, src/presentation/motion/Reveal.tsx:55 — 모두 react-hooks/set-state-in-effect. 손대지 않았다",
+      "passed": true
+    },
+    {
+      "command": "npx eslint src/infrastructure src/composition.ts",
+      "result": "exit=0, 출력 없음. 내 소유 경로 lint 오류 0건 warning 0건",
+      "passed": true
+    },
+    {
+      "command": "grep -cE '^\\| ARCH-[0-9]{3} \\|' .curvez/architecture.md",
+      "result": "16 — 표를 읽었다 (0 이 아니다)",
+      "passed": true
+    },
+    {
+      "command": "architecture.md `## 금지 import` 표 16개 규칙을 파싱해 규칙별 grep -rInE 실행",
+      "result": "ARCH-001~016 전부 위반 0 건. ARCH 위반 합계=0. ARCH-008(src/infrastructure/ → presentation) 0건 확인",
+      "passed": true
+    },
+    {
+      "command": "grep -rnE \":\\s*any\\b|<any>|\\bas\\s+any\\b\" src/infrastructure src/composition.ts --include='*.ts' | wc -l",
+      "result": "0",
+      "passed": true
+    },
+    {
+      "command": "grep -rnE \"\\bas\\s+[A-Z][A-Za-z0-9_]*\" src/infrastructure src/composition.ts --include='*.ts' | grep -v 'as const' | wc -l",
+      "result": "0 — as 단언 0건. as const 는 2건(supabase/repositories.ts 의 TABLE · COLUMNS 상수)이고 허용 대상이다",
+      "passed": true
+    },
+    {
+      "command": "grep -rn \"process.env\" src --include='*.ts' --include='*.tsx' | grep -v 'src/infrastructure/config/' | wc -l",
+      "result": "1 — **코드가 아니라 주석 1줄**이다. src/application/settings/get-settings.ts:9 의 'application 은 `process.env` 를 읽지 않는다' 라는 설명문이고 선행 라운드(curvez-nextjs-domain)가 쓴 파일이라 건드리지 않았다. 실제 참조는 src/infrastructure/config/data-source-config.ts 의 2줄뿐이고, 내 소유 경로에서 config/ 밖의 참조는 0건이다",
+      "passed": true
+    },
+    {
+      "command": "grep -rn \"Math.random\" src --include='*.ts' --include='*.tsx' | wc -l",
+      "result": "0 — 전역 난수를 쓰지 않는다. 목 데이터는 mulberry32 시드 난수만 쓴다",
+      "passed": true
+    },
+    {
+      "command": "wc -l src/composition.ts",
+      "result": "51 — 100줄 이하. 배선 외의 로직 없음",
+      "passed": true
+    },
+    {
+      "command": "git status --short",
+      "result": "내가 만든 것은 ?? src/composition.ts 와 ?? src/infrastructure/ 뿐이다(파일 13개). 그 밖의 항목(M .gitignore, M eslint.config.mjs, M package.json, M pnpm-lock.yaml, M src/app/globals.css, ?? .curvez/, ?? .omc/, ?? src/application/, ?? src/domain/, ?? src/presentation/, ?? supabase/)은 다른 에이전트의 변경이고 손대지 않았다. 소유 경로 밖의 새 파일 0건, 저장소에 남긴 임시 파일 0건",
+      "passed": true
+    },
+    {
+      "command": "tsc -p <scratchpad>/tsconfig.check.json — src/domain + src/application + src/infrastructure + src/composition.ts 를 CommonJS 로 컴파일",
+      "result": "compile exit=0",
+      "passed": true
+    },
+    {
+      "command": "node <scratchpad>/run.cjs — 환경변수를 지운 상태에서 createDashboardDeps() 로 배선해 유스케이스 6종 실호출 (검증 22건)",
+      "result": "22/22 ok, 실패 0건. getSettings: kind='mock', detail='환경 변수 NEXT_PUBLIC_SUPABASE_URL · SUPABASE_SERVICE_ROLE_KEY 이(가) 비어 있어 목 데이터로 동작합니다…', 앱 2개 weather(Weather)·stamp(Stamp) / getOverview: KPI 4건 keys=[appCount,activeUsers,sessions,errorRate] values=[2,10788,29041,0.66] trends=[flat,down,up,down], 추이 계열 2개(weather 30점·stamp 30점, from=2026-07-18 to=2026-08-16), 도넛 [Weather 0.756, Stamp 0.244], 오류 막대 [Weather 8921, Stamp 1648], 최근 활동 8건 / getAppDashboard('weather') non-null: kpis=[activeUsers 8001, sessions 22224, errorRate 0.47, retention 43.5], 추이 30점, 종류 비중 6종, 요일 막대 7칸, 최근 이벤트 20건 / getAppDashboard('없는앱')===null / getContentList({appIds:[],statuses:[]}) items=28 totalBeforeFilter=28 filterApplied=false, 상태 분포 published 16·draft 8·archived 4 / getContentList({appIds:['weather'],statuses:['published']}) items=8 totalBeforeFilter=28, 전부 weather/published / getUserList 전체 46명(active 28·dormant 12·blocked 6, 두 앱 소속 14명), 필터 {stamp,active} 15명 / getActivityFeed 50건 시간내림차순 truncated=true 레벨 info 37·warning 7·error 6 kind 11종, stamp 필터 50건 전부 stamp / 원본 규모 계열 10개(앱2×지표5) 계열당 60점, 이벤트 124건, 콘텐츠 28건, 사용자 46명 / errorRate 전 구간 0.1~3 (weather 0.37~1.99, stamp 0.52~2.00) / 앱 성격 requests weather 202161 vs stamp 22448, retention weather 43.5 vs stamp 66.3 / 주말 감소 weather sessions 평일평균 22360 vs 주말평균 19389(0.867)",
+      "passed": true
+    },
+    {
+      "command": "결정성 — 같은 입력으로 유스케이스 6종을 호출한 결과를 JSON.stringify 로 문자열 비교",
+      "result": "동일. 같은 deps 인스턴스 2회 호출 37984자 완전 일치, createDashboardDeps() 를 새로 부른 별도 인스턴스와도 37984자 완전 일치(3-way). 비교에는 오늘 날짜 정오(UTC)로 고정한 Clock 을 썼다 — 실제 시계를 쓰면 유스케이스가 담는 generatedAt 의 밀리초만 달라진다(목 데이터 자체는 동일)",
+      "passed": true
+    },
+    {
+      "command": "node <scratchpad>/run-mapper.cjs — mapper/ 타입 가드 실호출 (검증 7건)",
+      "result": "7/7 ok, 실패 0건. mapAppRow 통과1/버림3(status 'zombie' · 행 아닌 값 · registered_at 누락), mapMetricRow 통과3/버림2(key 'unknownKey' · day '어제')이고 numeric 문자열 '19500.5' 를 숫자로 받아 toMetricSeries 가 (app_id,key) 별 2계열로 묶고 날짜 오름차순 정렬, mapActivityRow level 'fatal' 버림 1건 actor=null 유지, mapContentRow ContentStatus 계약 밖 'active' 버림 1건 type 기본값 'unknown', mapUserRow 조인 테이블에서 u1.appIds=['weather','stamp'] 채움 · user_id null 링크 버림 1건 · status 'sleeping' 사용자 버림 1건 · last_seen_at null 유지, describeProjectHost('https://abcdefgh.supabase.co')='abcdefgh.supabase.co' 이고 키가 들어가지 않음, 응답이 배열이 아니면 items 0 dropped 0",
+      "passed": true
+    },
+    {
+      "command": "Supabase 리포지터리 실 인스턴스 검증",
+      "result": "**미검증.** Supabase 프로젝트가 아직 없어 실제 조회를 한 번도 하지 않았다. 확인한 것은 (1) typecheck·lint 통과 (2) mapper/ 타입 가드의 단위 실호출 7건뿐이다. 검증되지 않은 것: 테이블·컬럼 이름이 0001_dashboard_schema.sql 과 실제로 맞는지, PostgREST 가 numeric·date·timestamptz 를 어떤 JSON 타입으로 돌려주는지, service role 키로 RLS 가 실제로 우회되는지, .in('id', [...]) 의 URL 길이 한계, PostgREST 기본 max-rows 가 app_metrics 조회(앱2×지표5×60일=600행)를 자르는지. **'동작한다' 고 말할 수 없다**",
+      "passed": false
+    }
+  ]
+}

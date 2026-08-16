@@ -1,0 +1,113 @@
+{
+  "from": "curvez-architect",
+  "to": ["curvez-nextjs", "curvez-designer", "curvez-orchestrator"],
+  "status": "done",
+  "summary": "DDD 4레이어(domain/application/infrastructure/presentation)로 확정. src/app/ 은 Next.js 프레임워크 제약 때문에 presentation 레이어의 진입점으로 취급하고, presentation 의 나머지는 src/presentation/ 에 둔다. 배선은 src/composition.ts 한 파일에서만 한다. 금지 import 규칙 16건(ARCH-001~016)을 .curvez/architecture.md 에 선언하고 eslint.config.mjs 로 집행한다. 위반 프로브 6종을 심어 lint 가 실제로 에러 7건을 내는 것을 확인했고, composition.ts 의 @/infrastructure/** 예외가 정확히 통과하는 것도 확인했다. 프로브는 전부 삭제했다.",
+  "artifacts": [
+    {
+      "path": ".curvez/architecture.md",
+      "kind": "decision",
+      "note": "필수 헤딩 7개 + ## 권고. 금지 import 표 16건(ARCH-001~016). 3열이 grep -E 에 그대로 들어가는 ERE 다."
+    },
+    {
+      "path": "eslint.config.mjs",
+      "kind": "code",
+      "note": "기존 next/core-web-vitals + next/typescript 를 먼저 두고 그 뒤에 layerRules 6개 config 를 붙였다. restrict() 가 PARENT_RELATIVE 를 각 레이어 patterns 안에 넣는다(flat config 덮어쓰기 회피). domain 에는 no-restricted-globals(fetch/localStorage/sessionStorage)와 no-restricted-syntax(new Date()/Date.now())도 건다."
+    }
+  ],
+  "decisions": [
+    {
+      "what": "레이어 4개를 전부 둔다. application 을 domain 에 합치지 않는다",
+      "why": "프리셋 축소 판정선은 '라우트 6개 이하 그리고 도메인 엔티티 4개 이하' 다. 라우트는 6개(/, /apps/[appId], /content, /users, /activity, /settings)로 선에 걸리지만 도메인 엔티티가 App·MetricSeries·ActivityEvent·ContentItem·User 로 5개라 두 조건을 동시에 만족하지 않는다. 한쪽만 넘어도 레이어를 둔다",
+      "reversible_at": ".curvez/architecture.md:레이어 정의"
+    },
+    {
+      "what": "src/app/ 을 presentation 레이어의 진입점으로 취급한다. src/presentation/app/ 으로 옮기지 않는다",
+      "why": "Next.js App Router 는 app/ 또는 src/app/ 에만 둘 수 있는 프레임워크 제약이다. 옮기면 라우팅이 동작하지 않는다. 레이어 순수성보다 프레임워크가 동작하는 것이 먼저다. 만료 조건은 'Next.js 가 App Router 디렉터리 위치를 설정 가능하게 만들면 재검토' 로 ## 예외 표에 적었다",
+      "reversible_at": ".curvez/architecture.md:예외"
+    },
+    {
+      "what": "presentation → infrastructure 직접 참조를 금지 규칙으로 켠다 (ARCH-013 = src/presentation/, ARCH-014 = src/app/)",
+      "why": "프리셋의 선택 규칙이다. 서버 컴포넌트에서 Supabase 를 직접 부르는 것이 Next.js 에서 가장 흔한 경계 붕괴다. 예외가 src/composition.ts 하나뿐이라 켤 때의 비용이 작다. 검사 경로를 한 칸에 둘 이상 적으면 zsh 단어 분리가 안 돼 위반 0건으로 위장되므로 경로마다 규칙을 나눴다",
+      "reversible_at": ".curvez/architecture.md:금지 import"
+    },
+    {
+      "what": "컴포지션 루트를 src/composition.ts 파일 하나로 두고 레이어 밖에 둔다. 이 파일만 @/infrastructure/** 를 import 할 수 있다",
+      "why": "배선 지점이 여러 곳이면 ARCH-013·ARCH-014 의 예외가 늘어나 규칙이 무력해진다. 한 파일로 좁히면 예외도 한 줄이다. AC-012(Supabase 환경변수 없으면 목 데이터)의 구현체 분기도 여기 한 곳에서 판정한다. 만료 조건은 'DI 컨테이너 도입 또는 이 파일이 100줄을 넘으면 재판정' 이다",
+      "reversible_at": ".curvez/architecture.md:예외"
+    },
+    {
+      "what": "chart.js / react-chartjs-2 / motion 을 domain·application 에서 금지한다 (ARCH-015, ARCH-016). eslint 의 FRAMEWORK 목록에도 넣었다",
+      "why": "이 프로젝트가 실제로 설치한 표현 라이브러리다. 프리셋 FRAMEWORK 목록에 없어 명시하지 않으면 유스케이스가 차트 데이터 구조를 직접 반환하기 시작하고, 그러면 차트 라이브러리 교체가 유스케이스 재작성이 된다",
+      "reversible_at": ".curvez/architecture.md:금지 import"
+    },
+    {
+      "what": "@supabase/supabase-js 전용 규칙을 따로 추가하지 않는다",
+      "why": "ARCH-006 이 domain 에서 이미 막고, ARCH-009·ARCH-013·ARCH-014 가 @/infrastructure/** 참조를 막아 간접 강제된다. 같은 것을 두 규칙으로 막으면 한쪽만 고쳤을 때 모순이 생긴다",
+      "reversible_at": ".curvez/architecture.md:금지 import"
+    },
+    {
+      "what": "바운디드 컨텍스트를 나누지 않는다. 단일 컨텍스트다",
+      "why": "분할 판정선은 '컨텍스트 3개 이상 그리고 모듈당 소스 30개 이상' 이다. 단일 관리자 도메인이고 소스가 아직 없다. 나누면 컨텍스트 경계와 레이어 경계가 겹쳐 규칙만 두 벌이 된다",
+      "reversible_at": ".curvez/architecture.md:폴더 구조"
+    },
+    {
+      "what": "인터뷰를 하지 않고 오케스트레이터가 전달한 전제로 확정했다",
+      "why": "서브에이전트는 사용자에게 직접 묻지 못한다. 오케스트레이터가 프리셋·레이어 수·컨텍스트 분할·src/app/ 예외·presentation→infrastructure 규칙을 사용자 대신 확정해 프롬프트로 전달했다. architecture-setup 3단계의 '중계 경로가 없으면 인터뷰를 건너뛴다' 에 해당한다",
+      "reversible_at": ".curvez/architecture.md:결정 로그"
+    },
+    {
+      "what": "src/domain/, src/application/, src/infrastructure/, src/presentation/ 빈 디렉터리를 남겼다. .gitkeep 는 두지 않았다",
+      "why": "lint 프로브 검증을 위해 만들었고, 프로브만 지웠다. 빈 디렉터리는 git 이 추적하지 않아 git status 에 나타나지 않는다(확인함). 다음 라운드의 구현 에이전트가 채운다",
+      "reversible_at": ".curvez/architecture.md:폴더 구조"
+    }
+  ],
+  "blocked_on": [],
+  "verification": [
+    {
+      "command": "for h in \"레이어 정의\" \"의존 방향\" \"금지 import\" \"폴더 구조\" \"스택 매핑\" \"예외\" \"결정 로그\"; do grep -q \"^## $h\" .curvez/architecture.md && echo \"OK $h\" || echo \"MISSING $h\"; done",
+      "result": "OK 레이어 정의 / OK 의존 방향 / OK 금지 import / OK 폴더 구조 / OK 스택 매핑 / OK 예외 / OK 결정 로그 — MISSING 0건",
+      "passed": true
+    },
+    {
+      "command": "grep -cE '^\\| ARCH-[0-9]{3} \\|' .curvez/architecture.md",
+      "result": "16 (통과 기준 3 이상)",
+      "passed": true
+    },
+    {
+      "command": "awk -F' \\\\| ' '/^\\| ARCH-[0-9]{3} \\|/ { p=$3; gsub(/\\\\\\|/,\"|\",p); print p }' .curvez/architecture.md | while IFS= read -r re; do grep -Eq \"$re\" /dev/null 2>/dev/null; st=$?; if [ $st -le 1 ]; then echo \"REGEX-OK $re\"; else echo \"REGEX-BAD $re\"; fi; done",
+      "result": "REGEX-OK 16줄, REGEX-BAD 0건. 출력 줄 수 16 = 규칙 개수 16 과 일치. 패턴 복원 예: ARCH-001 -> from ['\\\"](next|next/.*|react|react-dom|react/.*|react-dom/.*) , ARCH-007 -> (^|[^a-zA-Z0-9_.])fetch\\( , ARCH-015 -> from ['\\\"](chart\\.js|chart\\.js/.*|react-chartjs-2|motion|motion/.*|framer-motion)",
+      "passed": true
+    },
+    {
+      "command": "awk -F' \\\\| ' '/^\\| ARCH-[0-9]{3} \\|/ {...}' .curvez/architecture.md | while read id paths re; do grep -rInE \"$re\" \"$paths\" | wc -l; done",
+      "result": "ARCH-001~016 전부 위반 0건. 검사 경로 중 src/app/ 만 실재하고(파일 4개) 나머지 src/domain/ src/application/ src/infrastructure/ src/presentation/ 는 소스 미생성 상태다. 위반 합계 0건. 실측은 구현 후 curvez-structure-reviewer 가 다시 한다",
+      "passed": true
+    },
+    {
+      "command": "grep -nE '^[-*[:space:]]*domain +→' .curvez/architecture.md | wc -l",
+      "result": "0 (domain 이 바깥 레이어를 가리키는 화살표 0건)",
+      "passed": true
+    },
+    {
+      "command": "mkdir -p src/domain && printf 'import { useState } from \"react\";\\nexport const probe = useState;\\n' > src/domain/__lint-probe.ts && pnpm lint; echo exit=$?",
+      "result": "exit=1. 출력: \"/Users/kim/Workspace/cms/src/domain/__lint-probe.ts  1:1  error  'react' import is restricted from being used by a pattern. domain 은 프레임워크를 모른다. React·Next·차트·애니메이션 라이브러리가 필요하면 presentation 으로 옮겨라  no-restricted-imports\" / \"✖ 1 problem (1 error, 0 warnings)\". 지정 문구 'domain 은 프레임워크를 모른다' 가 실제로 출력됐다",
+      "passed": true
+    },
+    {
+      "command": "프로브 6종 동시 검증: src/domain(new Date()+Date.now()), src/presentation(@/infrastructure), src/app(@/infrastructure), src/application(chart.js + @/infrastructure), src/composition.ts(react + @/infrastructure + @/presentation) 심고 pnpm lint",
+      "result": "exit=1, ✖ 8 problems (8 errors, 0 warnings). 규칙별 확인: ARCH-014 src/app/__lint-probe.ts 1:1 'presentation 은 infrastructure 를 직접 쓰지 않는다' / ARCH-013 src/presentation/__lint-probe.ts 1:1 동일 / ARCH-016 src/application/__lint-probe.ts 1:1 'chart.js' 차단 / ARCH-009 src/application/__lint-probe.ts 2:1 'application 은 구현체를 모른다' / ARCH-007 계열 src/domain/__lint-probe.ts 2:15 와 3:26 no-restricted-syntax (new Date(), Date.now()) / composition.ts 1:1 react 차단 + 3:1 @/presentation 차단. **composition.ts 2:1 의 @/infrastructure/mock/app-repository 는 에러가 나지 않았다 — ## 예외 표의 컴포지션 루트 예외가 정확히 동작함을 확인**",
+      "passed": true
+    },
+    {
+      "command": "rm -f src/{domain,presentation,app,application}/__lint-probe.ts src/composition.ts; ls -A src/domain/; git status --short; pnpm lint; echo exit=$?",
+      "result": "ls -A src/domain/ 출력 없음(빈 디렉터리). git status --short 에 프로브 파일 0건(' M .gitignore / M eslint.config.mjs / M package.json / M pnpm-lock.yaml / ?? .curvez/ / ?? .omc/ / ?? supabase/' 만). pnpm lint exit=0, 출력 없음 — 프로브 제거 후 위반 0건",
+      "passed": true
+    },
+    {
+      "command": "node /Users/kim/Workspace/curvez/plugins/curvez/scripts/validate-handoff.mjs .curvez/handoff/",
+      "result": "OK 핸드오프 검증 — 검사 1건, 통과 1건, 실패 0건, 오류 0개, 경고 0개. exit=0",
+      "passed": true
+    }
+  ]
+}

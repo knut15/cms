@@ -1,0 +1,120 @@
+{
+  "from": "curvez-nextjs-domain",
+  "to": ["curvez-nextjs", "curvez-orchestrator"],
+  "status": "done",
+  "summary": "src/domain/ 14개 · src/application/ 20개, 총 34개 파일로 도메인·애플리케이션 레이어를 .curvez/research/domain-model.md 계약대로 구현했다. 엔티티 5종(ManagedApp·MetricSeries·ActivityEvent·ContentItem·ManagedUser), 순수 계산 6종(computeDelta·sumSeries·latestValue·averageValue·sliceLastDays·toKpi), 포트 6종, 유스케이스 6종(getOverview·getAppDashboard·getContentList·getUserList·getActivityFeed·getSettings)이 전부 있다. typecheck exit 0 / lint exit 0 / ARCH 16개 규칙 위반 합계 0 / any 0건 / as 단언 0건. 계약 함수·타입을 컴파일해 실제로 호출한 검증 39건 전부 통과(AC-001·002·003·004·006·012 포함). 남긴 것: (1) 디자인 스펙 app-detail.md 의 KPI '평균 응답시간' 에 대응하는 MetricKey 가 계약에 없어 'retention' 으로 대체했다 (2) content.md/users.md 의 상태 필터 항목이 계약의 ContentStatus·UserStatus 와 어긋난다 — 둘 다 계약을 따랐고 decisions 에 되돌릴 위치를 적었다. 계약 변경은 하지 않았다.",
+  "artifacts": [
+    { "path": "src/domain/shared/identifiers.ts", "kind": "code", "note": "AppId · IsoDate · IsoDateTime" },
+    { "path": "src/domain/shared/trend.ts", "kind": "code", "note": "Trend" },
+    { "path": "src/domain/shared/iso-date.ts", "kind": "code", "note": "UTC 기준 날짜 산술. 현재 시각을 읽지 않는다" },
+    { "path": "src/domain/shared/index.ts", "kind": "code", "note": "shared 재수출 배럴" },
+    { "path": "src/domain/app/app.ts", "kind": "code", "note": "AppStatus · ManagedApp" },
+    { "path": "src/domain/metric/metric.ts", "kind": "code", "note": "MetricKey · MetricUnit · MetricPoint · MetricSeries" },
+    { "path": "src/domain/metric/kpi.ts", "kind": "code", "note": "Kpi" },
+    { "path": "src/domain/metric/metric-calculations.ts", "kind": "code", "note": "computeDelta · sumSeries · latestValue · averageValue · sliceLastDays · toKpi" },
+    { "path": "src/domain/activity/activity-event.ts", "kind": "code", "note": "ActivityLevel · ActivityEvent" },
+    { "path": "src/domain/content/content-item.ts", "kind": "code", "note": "ContentStatus · ContentItem · isContentStatus 타입 가드" },
+    { "path": "src/domain/user/user.ts", "kind": "code", "note": "UserStatus · ManagedUser · isUserStatus 타입 가드" },
+    { "path": "src/domain/ports/app-repository.ts", "kind": "code", "note": "AppRepository" },
+    { "path": "src/domain/ports/metric-repository.ts", "kind": "code", "note": "MetricRepository" },
+    { "path": "src/domain/ports/activity-repository.ts", "kind": "code", "note": "ActivityRepository" },
+    { "path": "src/domain/ports/content-repository.ts", "kind": "code", "note": "ContentRepository" },
+    { "path": "src/domain/ports/user-repository.ts", "kind": "code", "note": "UserRepository" },
+    { "path": "src/domain/ports/data-source-info-port.ts", "kind": "code", "note": "DataSourceInfoPort · DataSourceKind · DataSourceDescription" },
+    { "path": "src/domain/ports/index.ts", "kind": "code", "note": "포트 재수출 배럴. infrastructure 가 여기서 읽으면 된다" },
+    { "path": "src/application/ports.ts", "kind": "code", "note": "Clock · DashboardDeps" },
+    { "path": "src/application/dto.ts", "kind": "code", "note": "KpiKey · KpiDto · TrendChartDto · CompositionDto · BarChartDto · ListFilter · ListDtoBase" },
+    { "path": "src/application/time.ts", "kind": "code", "note": "Clock → IsoDate/IsoDateTime 변환. DTO 에 Date 를 넣지 않기 위한 유일한 경로" },
+    { "path": "src/application/aggregate.ts", "kind": "code", "note": "유스케이스 공용 조립 헬퍼 (findSeries · lastTwo · toKpiDto · toComposition · countBy · sortByOccurredAtDesc)" },
+    { "path": "src/application/overview/dto.ts", "kind": "code", "note": "OverviewDto · AppSummaryDto" },
+    { "path": "src/application/overview/get-overview.ts", "kind": "code", "note": "AC-001 · AC-002" },
+    { "path": "src/application/app-detail/dto.ts", "kind": "code", "note": "AppDashboardDto" },
+    { "path": "src/application/app-detail/get-app-dashboard.ts", "kind": "code", "note": "AC-003 (없는 appId → null) · AC-004" },
+    { "path": "src/application/content/dto.ts", "kind": "code", "note": "ContentListDto" },
+    { "path": "src/application/content/get-content-list.ts", "kind": "code", "note": "AC-005 입력 · AC-006" },
+    { "path": "src/application/user/dto.ts", "kind": "code", "note": "UserListDto" },
+    { "path": "src/application/user/get-user-list.ts", "kind": "code", "note": "AC-005 입력 · AC-006" },
+    { "path": "src/application/activity/dto.ts", "kind": "code", "note": "ActivityFeedDto" },
+    { "path": "src/application/activity/get-activity-feed.ts", "kind": "code", "note": "limit 50 · truncated" },
+    { "path": "src/application/settings/dto.ts", "kind": "code", "note": "SettingsDto · DataSourceDto" },
+    { "path": "src/application/settings/get-settings.ts", "kind": "code", "note": "AC-012" },
+    { "path": "src/application/index.ts", "kind": "code", "note": "유스케이스·DTO·포트 단일 진입점. src/app/ 과 src/composition.ts 가 여기만 import 하면 된다" }
+  ],
+  "decisions": [
+    {
+      "what": "sliceLastDays 의 날짜 계산은 문자열 파싱 + Date.UTC + 인자 있는 Date 생성자로 한다. 로컬 타임존을 쓰지 않고 전부 UTC 자정 기준이다",
+      "why": "lint 가 막는 것은 인자 **없는** Date 생성자와 Date.now 뿐이다. 'YYYY-MM-DD' 를 Date.UTC 로 밀리초로 바꾸면 월·연 경계를 직접 계산하지 않아도 되고, UTC 로 고정하면 서버와 브라우저의 '오늘' 이 갈리지 않는다. 문자열 산술만으로 하면 월말·윤년 처리를 직접 써야 해서 버그 표면이 넓어진다. 검증: sliceLastDays(2, '2026-08-01') 이 ['2026-07-31','2026-08-01'] 을 돌려주는 것을 실행으로 확인했다",
+      "reversible_at": "src/domain/shared/iso-date.ts"
+    },
+    {
+      "what": "DTO 는 도메인 엔티티(ManagedApp · ContentItem · ManagedUser · ActivityEvent · MetricPoint)를 그대로 담는다. 별도 매핑 타입을 만들지 않았다",
+      "why": "계약의 엔티티가 전부 readonly 원시값 조합이라 이미 직렬화 가능하다. 한 겹 더 복제하면 필드가 늘 때 두 곳을 고쳐야 하고 두 정의가 어긋나도 typecheck 가 잡지 못한다. 검증: 6개 DTO 를 JSON.stringify 왕복시켜 Date 객체 0건 · 왕복 동일을 확인했다",
+      "reversible_at": "src/application/dto.ts"
+    },
+    {
+      "what": "KPI 카드의 키를 application 에서 KpiKey = MetricKey | 'appCount' 로 넓히고 KpiDto 를 따로 선언했다. 도메인 Kpi 와 MetricKey 는 손대지 않았다",
+      "why": "AC-001 의 KPI 4종 중 '앱 수' 는 시계열 지표가 아니라 등록 앱 개수라 MetricKey 에 자리가 없다. MetricKey 를 넓히면 계약이 바뀌고 infrastructure 의 목 데이터 생성까지 영향을 받는다. 도메인 Kpi 는 KpiDto 에 그대로 대입되므로 단언 없이 섞인다. '앱 수' 의 전일 값은 registeredAt 이 어제 이전인 앱 수로 계산한다",
+      "reversible_at": "src/application/dto.ts:KpiKey · src/application/overview/get-overview.ts:buildOverviewKpis"
+    },
+    {
+      "what": "유스케이스 파일 이름을 계약의 함수 이름에 맞췄다 (get-overview.ts · get-app-dashboard.ts · get-content-list.ts · get-user-list.ts · get-activity-feed.ts · get-settings.ts). architecture.md 폴더 구조 예시의 list-content.ts · list-users.ts · list-activity.ts · get-app-detail.ts · get-integration-status.ts 와 다르다",
+      "why": "domain-model.md 가 확정한 함수 이름이 getContentList · getUserList · getActivityFeed · getAppDashboard · getSettings 다. 파일명과 함수명이 어긋나면 호출부에서 파일을 찾기 어렵다. architecture.md 의 권고는 '유스케이스 파일은 동사로 시작한다' 이고 여섯 파일 전부 동사로 시작하므로 권고는 지켜진다. 폴더(overview/ · app-detail/ · content/ · user/ · activity/ · settings/)는 architecture.md 그대로다",
+      "reversible_at": "src/application/index.ts (재수출 경로를 바꾸면 호출부는 그대로 둘 수 있다)"
+    },
+    {
+      "what": "getOverview 의 추이 계열 지표를 'sessions' 로, 창을 30일로 고정했다",
+      "why": ".curvez/design/screens/overview.md 의 trend region 이 LineChartCard(title=\"최근 30일 일별 세션\") 로 지표를 명시한다. AC-002 는 지표를 지정하지 않아 디자인 스펙을 tie-break 로 따랐다",
+      "reversible_at": "src/application/overview/get-overview.ts:TREND_KEY"
+    },
+    {
+      "what": "overview 의 '앱별 오류 건수(최근 7일)' 를 requests * errorRate / 100 의 7일 합으로 계산했다",
+      "why": "design/screens/overview.md 의 comparison region 이 '오류 건수' 를 요구하는데 계약에는 건수 지표가 없고 errorRate(percent)와 requests(count)만 있다. errorRate 의 분모는 requirements.md 미결 질문 3 이라 '요청 수 대비 백분율' 로 가정했다. 분모 정의가 확정되면 이 함수 하나만 고치면 된다",
+      "reversible_at": "src/application/overview/get-overview.ts:buildErrorComparison"
+    },
+    {
+      "what": "app-detail 의 KPI 4번째 칸을 'retention' 으로 뒀다. design/screens/app-detail.md 는 '평균 응답시간' 을 요구한다",
+      "why": "계약의 MetricKey 에 응답시간 지표가 없다(activeUsers · sessions · requests · errorRate · retention). 계약을 바꾸지 말라는 지시를 따라 있는 키 중 남은 retention 을 썼다. 응답시간 KPI 가 정말 필요하면 domain-model.md 의 MetricKey 에 키를 추가해야 하고, 그때 infrastructure 의 목 데이터 생성도 함께 늘려야 한다. 이 결정은 curvez-orchestrator 가 판단할 사안이다",
+      "reversible_at": ".curvez/research/domain-model.md:MetricKey · src/domain/metric/metric.ts:MetricKey · src/application/app-detail/get-app-dashboard.ts:REQUIRED_KEYS"
+    },
+    {
+      "what": "목록 필터의 상태 값은 계약의 ContentStatus(published·draft·archived) / UserStatus(active·dormant·blocked) 를 따랐다. design/screens/content.md 의 '전체·draft·active·paused·error' 와 users.md 의 '전체·active·inactive·blocked' 는 따르지 않았다",
+      "why": "content.md 가 나열한 값은 AppStatus 에 가깝고 ContentStatus 와 겹치지 않는다. users.md 의 'inactive' 는 계약의 'dormant' 와 이름만 다르다. 화면 문구와 도메인 값이 어긋나면 필터가 조용히 0건을 돌려준다. 계약을 단일 출처로 삼고, 화면 표시 라벨은 presentation 이 매핑하면 된다. 검증: 계약 밖 값('bogus'·'inactive')을 넣으면 filterApplied=true 이면서 items 0건이 나오는 것을 실행으로 확인했다",
+      "reversible_at": ".curvez/design/screens/content.md:filter region · .curvez/design/screens/users.md:filter region"
+    },
+    {
+      "what": "목록 DTO 3종(ContentListDto · UserListDto · ActivityFeedDto)에 apps · appliedAppIds · appliedStatuses 를 함께 담았다",
+      "why": "필터 UI 가 앱 드롭다운을 그리려면 앱 목록이 필요한데, 화면이 별도 유스케이스를 한 번 더 부르면 같은 조회가 두 번 돈다. appliedStatuses 는 URL 파라미터에서 걸러진 뒤의 값이라 화면이 선택 상태를 그대로 되그릴 수 있다",
+      "reversible_at": "src/application/content/dto.ts · src/application/user/dto.ts · src/application/activity/dto.ts"
+    },
+    {
+      "what": "getActivityFeed 의 totalBeforeFilter 는 같은 limit(50) 아래에서 필터 없이 조회한 건수다. 전체 건수가 아니다",
+      "why": "ActivityRepository.listEvents 는 limit 만 받고 count 를 돌려주지 않는다. AC-006 의 판정은 '0건인가' 이지 '정확히 몇 건인가' 가 아니므로 빈 상태 두 종을 구분하는 데는 충분하다. 정확한 전체 건수가 필요해지면 포트에 count 를 추가해야 한다",
+      "reversible_at": ".curvez/research/domain-model.md:ActivityRepository · src/application/activity/get-activity-feed.ts:FEED_LIMIT"
+    },
+    {
+      "what": "computeDelta 는 previous 가 0 이고 current 가 양수일 때 deltaRatio 0 · trend 'up' 을 돌려준다",
+      "why": "계약이 'previous 가 0 이면 deltaRatio 는 0' 이라고만 정했다. 0 → 양수는 비율이 정의되지 않을 뿐 분명한 증가이므로 방향까지 flat 으로 죽이면 화면이 신규 앱의 성장을 '변화 없음' 으로 표시한다. 화면은 deltaRatio 가 0 이면 퍼센트를 감추고 화살표만 그리면 된다",
+      "reversible_at": "src/domain/metric/metric-calculations.ts:computeDelta"
+    },
+    {
+      "what": "계약에 없는 것을 3가지 추가했다: src/domain/shared/iso-date.ts(날짜 산술), isContentStatus/isUserStatus 타입 가드, src/application/index.ts 배럴",
+      "why": "타입 가드는 'as 단언 0건' 규칙을 지키면서 URL 파라미터 문자열을 도메인 타입으로 좁히는 유일한 수단이다. 날짜 산술은 sliceLastDays 와 유스케이스가 함께 써야 해서 두 벌이 되면 규칙이 갈린다. 배럴은 다음 라운드의 src/app/ 과 src/composition.ts 가 import 할 지점을 하나로 좁힌다. 셋 다 계약의 이름·시그니처는 바꾸지 않는 순수 추가다",
+      "reversible_at": "src/domain/shared/iso-date.ts · src/domain/content/content-item.ts · src/domain/user/user.ts · src/application/index.ts"
+    }
+  ],
+  "blocked_on": [],
+  "verification": [
+    { "command": "node -p \"require('./.curvez/profile.json').commands\"", "result": "{ typecheck: 'pnpm typecheck', lint: 'pnpm lint', build: 'pnpm build' } — 명령을 프로파일에서 읽었다", "passed": true },
+    { "command": "pnpm typecheck", "result": "$ tsc --noEmit / 출력 없음 / typecheck exit=0, 오류 0건", "passed": true },
+    { "command": "pnpm lint", "result": "$ eslint / 출력 없음 / lint exit=0, 오류 0건 warning 0건", "passed": true },
+    { "command": "grep -cE '^\\| ARCH-[0-9]{3} \\|' .curvez/architecture.md", "result": "16 — 표를 읽었다 (0 이 아니다)", "passed": true },
+    { "command": "architecture.md `## 금지 import` 표 16개 규칙을 파싱해 규칙별 grep -rInE 실행", "result": "ARCH-001~016 전부 위반 0 건. ARCH 위반 합계=0", "passed": true },
+    { "command": "grep -rnE \":\\s*any\\b|<any>|\\bas\\s+any\\b\" src/domain src/application --include='*.ts' | wc -l", "result": "0", "passed": true },
+    { "command": "grep -rnE \"\\bas\\s+[A-Z][A-Za-z0-9_]*\" src/domain src/application --include='*.ts' | grep -v 'as const' | wc -l", "result": "0 — as 단언 0건 (as const 도 실제로는 사용하지 않았다)", "passed": true },
+    { "command": "grep -rnE \"new Date\\(\\)|Date\\.now\\(\\)\" src/domain --include='*.ts' | wc -l", "result": "0 — 주석 안의 문자열까지 0건", "passed": true },
+    { "command": "git status --short", "result": "?? src/application/ 과 ?? src/domain/ 만 내가 만든 것이다. 그 밖의 항목(M .gitignore, M eslint.config.mjs, M package.json, M pnpm-lock.yaml, ?? .curvez/, ?? .omc/, ?? supabase/)은 이번 작업 이전부터 있던 다른 에이전트의 변경이고 건드리지 않았다. src/domain/ 14개 + src/application/ 20개 = 34개 파일", "passed": true },
+    { "command": "tsc -p <scratchpad>/tsconfig.check.json 으로 src/domain + src/application 을 CommonJS 로 컴파일", "result": "compile exit=0", "passed": true },
+    { "command": "node <scratchpad>/harness.cjs — 도메인 순수 계산 6종 실호출 13건", "result": "13/13 ok, 실패 0건. computeDelta(120,100)={deltaRatio:0.2,trend:'up'} / computeDelta(5,0)={deltaRatio:0,trend:'up'} / sumSeries 날짜별 합산·오름차순 정렬 확인 / latestValue(빈 계열)=0 / averageValue(빈 계열)=0 / sliceLastDays(3,'2026-08-03')=['2026-08-01','2026-08-02','2026-08-03'] / sliceLastDays(0)=[] / 월 경계 sliceLastDays(2,'2026-08-01')=['2026-07-31','2026-08-01'] / toKpi 의 inverted 기본값 false", "passed": true },
+    { "command": "node <scratchpad>/usecases.cjs — 가짜 포트 6종을 주입해 유스케이스 6종 실호출 26건", "result": "26/26 ok, 총 실패 0 건. AC-001 KPI key 순서=['appCount','activeUsers','sessions','errorRate'] · errorRate.inverted=true · 앱 수 2건(전일 1건, trend up) · 평균 오류율=(2+4)/2=3 / AC-002 앱별 계열 2개 · 계열당 30점 · from=2026-07-18 to=2026-08-16 / AC-003 getAppDashboard(deps,'nope')===null / AC-004 KPI key=['activeUsers','sessions','errorRate','retention'] · 추이 계열 1개 · 종류 비중 [deploy 0.5, error.spike 0.5] · 요일 막대 7칸 합 2 · 최근 이벤트 내림차순 / AC-006 필터없음 {items:2,total:2,filterApplied:false} · 필터결과없음 {items:0,total:2,filterApplied:true} · 계약 밖 상태 {items:0,filterApplied:true} · 아직없음 {items:0,total:0,filterApplied:false} / AC-012 dataSource={kind:'mock'} / DTO 6종 JSON 왕복 동일, Date 객체 0건", "passed": true }
+  ]
+}
