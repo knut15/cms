@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "arch": "node scripts/check-arch.mjs",
     "verify": "pnpm typecheck && pnpm lint && pnpm arch && pnpm build"
   },
