@@ -5,6 +5,22 @@
 
 export type { Clock, DashboardDeps } from "@/application/ports";
 
+export type { Admin } from "@/domain/admin/admin";
+export type { AuthActionResult, AuthDescription, AuthMode } from "@/domain/ports";
+
+export type { SessionResult } from "@/application/auth/session";
+export {
+  AccessDeniedError,
+  getSession,
+  requireAdmin,
+} from "@/application/auth/session";
+export {
+  confirmMagicLink,
+  describeAuth,
+  requestMagicLink,
+  signOut,
+} from "@/application/auth/sign-in";
+
 export type {
   BarChartDto,
   BarItemDto,

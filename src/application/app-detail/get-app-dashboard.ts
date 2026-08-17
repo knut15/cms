@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/application/auth/session";
 import {
   countBy,
   findSeries,
@@ -48,6 +49,8 @@ export async function getAppDashboard(
   deps: DashboardDeps,
   appId: AppId,
 ): Promise<AppDashboardDto | null> {
+  // 방어선. `proxy` 의 낙관적 검사와 화면 가드가 모두 비껴가도 여기서 멈춘다
+  await requireAdmin(deps);
   const app = await deps.apps.findApp(appId);
   if (app === null) {
     return null;

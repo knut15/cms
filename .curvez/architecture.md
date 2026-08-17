@@ -74,6 +74,7 @@ composition.ts ──→ application, infrastructure  (배선 전용. 레이어 
 | ARCH-014 | src/app/ | from ['\"][^'\"]*infrastructure/ | ARCH-013 과 같은 규칙을 라우트 디렉터리에 적용한다. 경로를 나눈 이유는 zsh 단어 분리 때문이다 |
 | ARCH-015 | src/domain/ | from ['\"](chart\.js\|chart\.js/.*\|react-chartjs-2\|motion\|motion/.*\|framer-motion) | 차트와 애니메이션은 presentation 전용이다. 도메인은 값을 계산할 뿐 그리지 않는다 |
 | ARCH-016 | src/application/ | from ['\"](chart\.js\|chart\.js/.*\|react-chartjs-2\|motion\|motion/.*\|framer-motion) | 유스케이스는 표현 형식을 모른다. 차트 데이터 변환은 presentation 의 뷰 모델이다 |
+| ARCH-017 | src/proxy.ts | from ['\"][^'\"]*infrastructure/ | 요청 전 낙관적 검사는 presentation 진입점이다. 인프라를 부르면 모든 요청에서 DB 를 치게 된다 |
 
 ARCH-001~007·015 가 **도메인의 독립**을 네 축으로 나눠 검사한다.
 프레임워크(001·002), 레이어 방향(003·004·011), I/O(005·006·007), 표현 라이브러리(015).
@@ -171,6 +172,8 @@ presentation 의 나머지(공용 컴포넌트·훅·피처 컴포넌트)를 `sr
 |---|---|---|
 | `src/app/` | presentation 레이어의 일부로 취급한다. 레이어 이름과 디렉터리 이름이 1:1로 대응하지 않는 유일한 지점이다. 라우트·레이아웃·`page.tsx`·`not-found.tsx`·Route Handler·Server Action 만 둔다. 공용 컴포넌트·훅은 `src/presentation/` 으로 뺀다 | Next.js 가 App Router 디렉터리 위치를 설정 가능하게 만들면 재검토한다. 그때 `src/presentation/app/` 으로 옮기고 ARCH-011·ARCH-012·ARCH-014 를 폐기한다 |
 | `src/composition.ts` | 이 파일 **하나만** `@/infrastructure/**` 를 import 할 수 있다. 구현체를 유스케이스에 주입하는 것이 이 파일의 존재 이유다. 대신 `@/app/**`·`@/presentation/**` 와 프레임워크는 여전히 금지다 | 프레임워크 수준 DI 컨테이너를 도입해 배선이 설정으로 옮겨가면 폐기한다. 또는 이 파일이 100줄을 넘어 배선 외의 로직이 들어가기 시작하면 그때 분할하고 이 예외를 다시 판정한다 |
+
+| `src/proxy.ts` | 환경 변수 `AUTH_DISABLED` **하나만** 읽는다. 다른 환경 변수도, 비밀값도 읽지 않는다. 이 값을 모르면 인증을 끈 로컬에서 세션 쿠키가 없어 모든 요청이 `/login` 으로 튕기고 로그인 화면은 다시 `/` 로 보내 무한 리다이렉트가 된다 | 인증 설정을 요청 헤더나 쿠키만으로 판정할 수 있게 되면 폐기한다. 또는 프록시가 사라지고 화면 가드만 남으면 함께 폐기한다 |
 
 만료 조건이 없는 예외는 부채가 아니라 새 기본값이 된다. 위 두 건 외의 예외를 추가할 때도 만료 조건을 반드시 함께 적는다.
 

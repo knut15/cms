@@ -49,6 +49,17 @@ function parseRules(markdown) {
 }
 
 function collectSources(dir, out) {
+  // 검사 경로가 디렉터리가 아니라 파일 하나일 수 있다 (예: src/proxy.ts).
+  // 이걸 처리하지 않으면 readdirSync 가 실패해 조용히 0건이 되고,
+  // 그 0건은 "위반 없음" 과 구별되지 않는다.
+  try {
+    if (statSync(dir).isFile()) {
+      return SOURCE_EXT.some((ext) => dir.endsWith(ext)) ? [...out, dir] : out;
+    }
+  } catch {
+    return out; // 아직 없는 경로
+  }
+
   let entries;
   try {
     entries = readdirSync(dir);

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/application/auth/session";
 import type { DashboardDeps } from "@/application/ports";
 import type { SettingsDto } from "@/application/settings/dto";
 import { nowIsoDateTime } from "@/application/time";
@@ -9,10 +10,13 @@ import { nowIsoDateTime } from "@/application/time";
  * application 은 `process.env` 를 읽지 않는다.
  */
 export async function getSettings(deps: DashboardDeps): Promise<SettingsDto> {
+  // 방어선. `proxy` 의 낙관적 검사와 화면 가드가 모두 비껴가도 여기서 멈춘다
+  await requireAdmin(deps);
   const described = deps.dataSource.describe();
   const apps = await deps.apps.listApps();
   return {
     generatedAt: nowIsoDateTime(deps.clock),
+    auth: deps.auth.describe(),
     dataSource: { kind: described.kind, detail: described.detail },
     apps,
   };

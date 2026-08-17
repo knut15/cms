@@ -1,3 +1,4 @@
+import { requireSession } from "@/presentation/features/auth/require-session";
 import { Suspense } from "react";
 
 import {
@@ -28,7 +29,10 @@ import { Reveal } from "@/presentation/motion/Reveal";
  *
  * AppShell 을 여기서 다시 감싸지 않는다 — `src/app/layout.tsx` 의 `RouteShell` 이 이미 감쌌다.
  */
-export function OverviewScreen() {
+export async function OverviewScreen() {
+  // 화면 진입 가드. 보안 경계는 유스케이스의 requireAdmin 이고 이건 리다이렉트용이다
+  await requireSession();
+
   return (
     <div className="flex flex-col gap-[var(--space-6)]">
       {/* 등록된 앱이 0개일 때만 내용이 생긴다 (state:empty) */}

@@ -12,6 +12,7 @@
     "verify": "pnpm typecheck && pnpm lint && pnpm arch && pnpm build"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "2.112.3",
     "chart.js": "4.5.1",
     "clsx": "2.1.1",

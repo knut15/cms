@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/application/auth/session";
 import type { ListFilter } from "@/application/dto";
 import type { DashboardDeps } from "@/application/ports";
 import type { UserListDto } from "@/application/user/dto";
@@ -12,6 +13,8 @@ export async function getUserList(
   deps: DashboardDeps,
   filter: ListFilter,
 ): Promise<UserListDto> {
+  // 방어선. `proxy` 의 낙관적 검사와 화면 가드가 모두 비껴가도 여기서 멈춘다
+  await requireAdmin(deps);
   const appliedAppIds = filter.appIds;
   const appliedStatuses: readonly UserStatus[] =
     filter.statuses.filter(isUserStatus);

@@ -1,3 +1,4 @@
+import { requireSession } from "@/presentation/features/auth/require-session";
 import { Suspense } from "react";
 import type { CSSProperties } from "react";
 
@@ -7,6 +8,10 @@ import {
   DataSourceSection,
   DataSourceSkeleton,
 } from "@/presentation/features/settings/DataSourceSection";
+import {
+  AuthSection,
+  AuthSkeleton,
+} from "@/presentation/features/settings/AuthSection";
 import {
   SettingsAppsSection,
   SettingsAppsSkeleton,
@@ -35,7 +40,10 @@ const SCHEMA_LIST_STYLE: CSSProperties = {
  * **각자의 `<Suspense>` 경계**를 가져 서로 독립적으로 스트리밍된다 (AC-007) —
  * apps 조회가 실패해도 data-source 는 남는다 (AC-008).
  */
-export function SettingsScreen() {
+export async function SettingsScreen() {
+  // 화면 진입 가드. 보안 경계는 유스케이스의 requireAdmin 이고 이건 리다이렉트용이다
+  await requireSession();
+
   return (
     <div className={GRID_CLASS}>
       <Suspense fallback={<DataSourceSkeleton className="md:col-span-7" />}>
@@ -45,6 +53,10 @@ export function SettingsScreen() {
       <Card title="테마" className="md:col-span-5">
         <ThemeToggle variant="segmented" />
       </Card>
+
+      <Suspense fallback={<AuthSkeleton className="md:col-span-12" />}>
+        <AuthSection className="md:col-span-12" />
+      </Suspense>
 
       <Suspense fallback={<SettingsAppsSkeleton className="md:col-span-12" />}>
         <SettingsAppsSection className="md:col-span-12" />

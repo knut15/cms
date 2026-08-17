@@ -2,6 +2,7 @@ import type {
   ActivityRepository,
   AppRepository,
   ContentRepository,
+  AuthPort,
   DataSourceInfoPort,
   MetricRepository,
   UserRepository,
@@ -28,4 +29,15 @@ export interface DashboardDeps {
   readonly users: UserRepository;
   readonly dataSource: DataSourceInfoPort;
   readonly clock: Clock;
+
+  /** 인증 공급자. 신원만 다루고 인가는 `adminAllowlist` 로 이 레이어가 판정한다 */
+  readonly auth: AuthPort;
+
+  /**
+   * 관리자 이메일 목록. 설정에서 오는 **값**이라 포트로 감싸지 않았다.
+   *
+   * **비어 있으면 아무도 통과하지 못한다** (`isAllowedAdmin` 참조).
+   * 빈 목록을 "제한 없음" 으로 읽으면 환경 변수를 빠뜨린 배포가 화면을 전부 공개한다.
+   */
+  readonly adminAllowlist: readonly string[];
 }

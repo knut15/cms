@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { describeAuth } from "@/application";
+import { createDashboardDeps } from "@/composition";
 import { RouteShell } from "@/presentation/components/RouteShell";
 import { THEME_INIT_SCRIPT } from "@/presentation/hooks/theme-storage";
 
@@ -40,13 +42,16 @@ export const metadata: Metadata = {
  * 기본값을 박으면 "시스템" 선택이 영영 라이트로 고정된다.
  */
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  // 로그아웃 버튼을 그릴지만 정한다. 세션 자체는 화면 가드와 유스케이스가 본다
+  const authEnabled = describeAuth(createDashboardDeps()).mode !== "disabled";
+
   return (
     <html lang="ko" className="h-full" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
-        <RouteShell>{children}</RouteShell>
+        <RouteShell authEnabled={authEnabled}>{children}</RouteShell>
       </body>
     </html>
   );

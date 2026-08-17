@@ -1,3 +1,4 @@
+import { requireSession } from "@/presentation/features/auth/require-session";
 import { Suspense } from "react";
 import type { CSSProperties } from "react";
 
@@ -29,7 +30,10 @@ const PAGE_STYLE: CSSProperties = {
  *
  * `AppShell`·`TopBar` 는 `RouteShell` 이 이미 배선했으므로 여기서 다시 감싸지 않는다.
  */
-export function ContentScreen({ searchParams }: { searchParams: RawSearchParams }) {
+export async function ContentScreen({ searchParams }: { searchParams: RawSearchParams }) {
+  // 화면 진입 가드. 보안 경계는 유스케이스의 requireAdmin 이고 이건 리다이렉트용이다
+  await requireSession();
+
   const filter = parseListFilter(searchParams, CONTENT_STATUSES);
   const boundaryKey = `${filter.appIds.join(",")}|${filter.statuses.join(",")}`;
 

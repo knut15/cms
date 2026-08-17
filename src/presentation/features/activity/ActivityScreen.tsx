@@ -1,3 +1,4 @@
+import { requireSession } from "@/presentation/features/auth/require-session";
 import { Suspense } from "react";
 import type { CSSProperties } from "react";
 
@@ -25,7 +26,10 @@ const PAGE_STYLE: CSSProperties = {
  * 필터 바와 피드는 서로 다른 `<Suspense>` 경계이며, 피드 경계의 `key` 에 필터 값을 넣어
  * 필터가 바뀌면 피드만 fallback 으로 돌아간다 (AC-007, AC-008).
  */
-export function ActivityScreen({ searchParams }: { searchParams: RawSearchParams }) {
+export async function ActivityScreen({ searchParams }: { searchParams: RawSearchParams }) {
+  // 화면 진입 가드. 보안 경계는 유스케이스의 requireAdmin 이고 이건 리다이렉트용이다
+  await requireSession();
+
   const filter = parseAppFilter(searchParams);
   const boundaryKey = filter.appIds.join(",");
 

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AppShell } from "@/presentation/components/AppShell";
+import { SignOutButton } from "@/presentation/features/auth/SignOutButton";
 import type { BreadcrumbItem } from "@/presentation/components/types";
 import { PageTransition } from "@/presentation/motion/PageTransition";
 
@@ -52,12 +53,42 @@ function resolveMeta(pathname: string): RouteMeta {
  * **route 담당에게:** 셸이 여기 이미 있으므로 `page.tsx` 에서 AppShell 을 다시 감싸지 마라.
  * 중첩되면 `<main>`·`<header role="banner">` 랜드마크가 문서에 두 개씩 생긴다.
  */
-export function RouteShell({ children }: { children: ReactNode }) {
+/**
+ * 관리자 셸 밖에서 그리는 경로.
+ *
+ * 로그인 화면에 사이드바가 있으면 아직 접근 권한이 없는 사람에게 **화면 구성과
+ * 메뉴 이름을 그대로 보여주게 된다.** 그리고 셸의 네비게이션은 전부 보호된 경로라
+ * 누르면 다시 로그인으로 튕겨 막다른 길이 된다.
+ */
+const BARE_PREFIXES = ["/login", "/auth/"] as const;
+
+export interface RouteShellProps {
+  children: ReactNode;
+  /**
+   * 인증이 실제로 동작하는가. 로그아웃 버튼을 그릴지 판정한다.
+   *
+   * 루트 레이아웃(서버)이 계산해 넘긴다 — 이 컴포넌트는 클라이언트라
+   * 설정을 직접 읽을 수 없고, 읽어서도 안 된다.
+   */
+  authEnabled: boolean;
+}
+
+export function RouteShell({ children, authEnabled }: RouteShellProps) {
   const pathname = usePathname();
+
+  if (BARE_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+    return <>{children}</>;
+  }
+
   const meta = resolveMeta(pathname);
 
   return (
-    <AppShell title={meta.title} breadcrumb={meta.breadcrumb} maxWidth={meta.maxWidth}>
+    <AppShell
+      title={meta.title}
+      breadcrumb={meta.breadcrumb}
+      maxWidth={meta.maxWidth}
+      headerActions={<SignOutButton visible={authEnabled} />}
+    >
       <PageTransition routeKey={pathname}>{children}</PageTransition>
     </AppShell>
   );

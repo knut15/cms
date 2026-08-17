@@ -1,4 +1,6 @@
 import type { Clock, DashboardDeps } from "@/application";
+import { createAuthAdapters } from "@/infrastructure/auth";
+import { readAuthConfig } from "@/infrastructure/config/auth-config";
 import { readDataSourceConfig } from "@/infrastructure/config/data-source-config";
 import { createMockAdapters } from "@/infrastructure/mock";
 import { createSupabaseAdapters } from "@/infrastructure/supabase";
@@ -29,6 +31,9 @@ const systemClock: Clock = {
  */
 export function createDashboardDeps(): DashboardDeps {
   const config = readDataSourceConfig();
+  // 인증 배선은 데이터 배선과 **독립이다.** Supabase 를 데이터로 쓰면서 인증만 꺼 둘 수도,
+  // 목 데이터를 보면서 실제 로그인을 요구할 수도 있다. 두 판정을 묶으면 그 조합이 사라진다.
+  const { auth, adminAllowlist } = createAuthAdapters(readAuthConfig());
 
   if (config.mode === "supabase") {
     return {
@@ -38,6 +43,8 @@ export function createDashboardDeps(): DashboardDeps {
         now: () => systemClock.now(),
       }),
       clock: systemClock,
+      auth,
+      adminAllowlist,
     };
   }
 
@@ -47,5 +54,7 @@ export function createDashboardDeps(): DashboardDeps {
       reason: config.reason,
     }),
     clock: systemClock,
+    auth,
+    adminAllowlist,
   };
 }

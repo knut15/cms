@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/application/auth/session";
 import type { ActivityFeedDto } from "@/application/activity/dto";
 import { sortByOccurredAtDesc } from "@/application/aggregate";
 import type { DashboardDeps } from "@/application/ports";
@@ -18,6 +19,8 @@ export async function getActivityFeed(
   deps: DashboardDeps,
   filter: { appIds: readonly AppId[] },
 ): Promise<ActivityFeedDto> {
+  // 방어선. `proxy` 의 낙관적 검사와 화면 가드가 모두 비껴가도 여기서 멈춘다
+  await requireAdmin(deps);
   const appliedAppIds = filter.appIds;
   const filterApplied = appliedAppIds.length > 0;
 

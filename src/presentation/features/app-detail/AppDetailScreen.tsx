@@ -1,3 +1,4 @@
+import { requireSession } from "@/presentation/features/auth/require-session";
 import { Suspense } from "react";
 
 import {
@@ -28,7 +29,10 @@ import { Reveal } from "@/presentation/motion/Reveal";
  *
  * 라우트 전환 애니메이션은 `RouteShell` 의 `PageTransition` 이 이미 감싸고 있다.
  */
-export function AppDetailScreen({ appId }: { appId: string }) {
+export async function AppDetailScreen({ appId }: { appId: string }) {
+  // 화면 진입 가드. 보안 경계는 유스케이스의 requireAdmin 이고 이건 리다이렉트용이다
+  await requireSession();
+
   return (
     <div className="flex flex-col gap-[var(--space-6)]">
       <Reveal index={0}>

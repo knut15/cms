@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/application/auth/session";
 import {
   dividePoints,
   findSeries,
@@ -49,6 +50,8 @@ const REQUIRED_KEYS: readonly MetricKey[] = [
  * 세 포트를 병렬로 호출한다 — 서로 의존하지 않으므로 직렬로 기다릴 이유가 없다.
  */
 export async function getOverview(deps: DashboardDeps): Promise<OverviewDto> {
+  // 방어선. `proxy` 의 낙관적 검사와 화면 가드가 모두 비껴가도 여기서 멈춘다
+  await requireAdmin(deps);
   const generatedAt = nowIsoDateTime(deps.clock);
   const today = nowIsoDate(deps.clock);
 
