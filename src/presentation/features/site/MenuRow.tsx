@@ -12,6 +12,7 @@ import {
   toggleNavigationLockedAction,
 } from "@/presentation/features/site/actions";
 import { ConfirmDialog } from "@/presentation/features/site/ConfirmDialog";
+import { useNotifiedAction } from "@/presentation/features/notice/notice";
 import type { FormState } from "@/presentation/features/site/form-state";
 import { EMPTY_FORM_STATE } from "@/presentation/features/site/form-state";
 import {
@@ -42,6 +43,24 @@ const ROW_STYLE: CSSProperties = {
   border: "1px solid var(--color-border-subtle)",
   borderRadius: "var(--radius-md)",
   background: "var(--color-bg-surface)",
+};
+
+/**
+ * 잠금·숨기기·편집·삭제를 담는 칸. **안에서는 줄을 바꾸지 않는다**(`nowrap`).
+ *
+ * 부모 행이 `wrap` 이라 이 칸이 통째로 다음 줄로 내려간다 — 넷 중 몇 개만 떨어지는
+ * 일이 없다. `flexShrink: 0` 은 눌려서 글자가 접히는 것을 막는다.
+ *
+ * **오른쪽으로 밀지 않는다.** 한 줄일 때 끝에 붙이려고 `margin-inline-start: auto` 를
+ * 줬더니, 줄이 바뀌었을 때 그 줄에서도 오른쪽으로 밀려 앞이 텅 빈 채로 떠 있었다.
+ * 읽는 차례는 왼쪽에서 오른쪽이라 새 줄도 왼쪽에서 시작하는 편이 맞다.
+ */
+const ACTION_GROUP: CSSProperties = {
+  display: "flex",
+  flexWrap: "nowrap",
+  flexShrink: 0,
+  alignItems: "center",
+  gap: "var(--space-2)",
 };
 
 const MOVE_BUTTON: CSSProperties = {
@@ -124,25 +143,26 @@ export function MenuRow({
   const deleteFormRef = useRef<HTMLFormElement>(null);
   const [asking, setAsking] = useState(false);
   const [moveState, moveAction, moving] = useActionState<FormState, FormData>(
-    moveNavigationAction,
+    useNotifiedAction(moveNavigationAction),
     EMPTY_FORM_STATE,
   );
   const [renameState, renameAction, renaming] = useActionState<
     FormState,
     FormData
-  >(renameNavigationAction, EMPTY_FORM_STATE);
+  >(useNotifiedAction(renameNavigationAction), EMPTY_FORM_STATE);
   const [deleteState, deleteAction, deleting] = useActionState<
     FormState,
     FormData
-  >(deleteNavigationAction, EMPTY_FORM_STATE);
+  >(useNotifiedAction(deleteNavigationAction), EMPTY_FORM_STATE);
   const [hiddenState, hiddenAction, hiding] = useActionState<
     FormState,
     FormData
-  >(toggleNavigationHiddenAction, EMPTY_FORM_STATE);
+  >(useNotifiedAction(toggleNavigationHiddenAction), EMPTY_FORM_STATE);
   const [lockedState, lockedAction, locking] = useActionState<
     FormState,
     FormData
-  >(toggleNavigationLockedAction, EMPTY_FORM_STATE);
+  >(useNotifiedAction(toggleNavigationLockedAction), EMPTY_FORM_STATE);
+
 
   // 셋 중 하나라도 실패하면 그 문구를 보여 준다. 성공 문구는 목록이 바뀌는 것으로 충분하다
   const failure = [
@@ -227,85 +247,92 @@ export function MenuRow({
           {entryCount} · {publishedCount}
         </span>
 
-        <form action={lockedAction}>
-          <input type="hidden" name="siteSlug" value={siteSlug} />
-          <input type="hidden" name="slug" value={slug} />
-          <input
-            type="hidden"
-            name="locked"
-            value={locked ? "false" : "true"}
-          />
-          <button
-            type="submit"
-            style={{ ...SECONDARY_BUTTON, whiteSpace: "nowrap" }}
-            disabled={locking}
-            aria-label={`${label} 편집 ${locked ? "허용" : "잠금"}`}
-          >
-            {locking ? "…" : locked ? "해제" : "잠금"}
-          </button>
-        </form>
-
-        <form action={hiddenAction}>
-          <input type="hidden" name="siteSlug" value={siteSlug} />
-          <input type="hidden" name="slug" value={slug} />
-          <input
-            type="hidden"
-            name="hidden"
-            value={hidden ? "false" : "true"}
-          />
-          <button
-            type="submit"
-            style={{ ...SECONDARY_BUTTON, whiteSpace: "nowrap" }}
-            disabled={hiding}
-            aria-label={`${label} ${hidden ? "표시" : "숨기기"}`}
-          >
-            {hiding ? "…" : hidden ? "표시" : "숨기기"}
-          </button>
-        </form>
-
         {/*
-          주소를 링크로 두면 그것이 콘텐츠 편집으로 가는 길인지 알 수 없다.
-          가는 곳을 이름으로 말하는 버튼을 따로 둔다.
-
-          **편집을 막는 것은 `locked` 뿐이다.** 사이트에서 감췄다고 못 고치게 하지 않는다 —
-          감춰 두고 다듬는 것이 흔한 순서다. 화면 쪽도 같은 값을 본다.
+          **버튼 넷을 한 덩어리로 묶는다.** 낱개로 두면 폭이 좁아질 때 둘만 남고 둘이
+          다음 줄로 떨어져, 한 줄에 뭐가 있고 다음 줄에 뭐가 있는지 행마다 달라진다.
+          묶어 두면 들어가면 넷 다 그 줄에, 안 들어가면 넷 다 다음 줄에 선다.
         */}
-        {locked ? (
-          <span
-            style={{ ...SECONDARY_BUTTON, ...DISABLED_STYLE }}
-            aria-disabled="true"
-            title="편집이 잠긴 메뉴입니다"
-          >
-            편집
-          </span>
-        ) : (
-          <Link
-            href={`/sites/${siteSlug}/${slug}`}
-            style={SECONDARY_BUTTON}
-            aria-label={`${label} 콘텐츠 편집`}
-          >
-            편집
-          </Link>
-        )}
+        <div style={ACTION_GROUP}>
+          <form action={lockedAction}>
+            <input type="hidden" name="siteSlug" value={siteSlug} />
+            <input type="hidden" name="slug" value={slug} />
+            <input
+              type="hidden"
+              name="locked"
+              value={locked ? "false" : "true"}
+            />
+            <button
+              type="submit"
+              style={{ ...SECONDARY_BUTTON, whiteSpace: "nowrap" }}
+              disabled={locking}
+              aria-label={`${label} 편집 ${locked ? "허용" : "잠금"}`}
+            >
+              {locking ? "…" : locked ? "해제" : "잠금"}
+            </button>
+          </form>
 
-        {/*
-          **id 를 보낸다. 슬러그가 아니다.** 전에는 슬러그를 보냈는데, 메뉴 id 가
-          `<사이트>/<메뉴>` 가 되면서 유스케이스가 대상을 찾지 못해 아무것도 지우지 않고
-          "이미 삭제된 메뉴입니다" 만 돌려줬다.
-        */}
-        <form ref={deleteFormRef} action={deleteAction}>
-          <input type="hidden" name="siteSlug" value={siteSlug} />
-          <input type="hidden" name="id" value={id} />
-          <button
-            type="button"
-            style={{ ...DANGER_BUTTON, whiteSpace: "nowrap" }}
-            disabled={deleting}
-            aria-label={`${label} 메뉴 삭제`}
-            onClick={() => setAsking(true)}
-          >
-            {deleting ? "삭제 중" : "삭제"}
-          </button>
-        </form>
+          <form action={hiddenAction}>
+            <input type="hidden" name="siteSlug" value={siteSlug} />
+            <input type="hidden" name="slug" value={slug} />
+            <input
+              type="hidden"
+              name="hidden"
+              value={hidden ? "false" : "true"}
+            />
+            <button
+              type="submit"
+              style={{ ...SECONDARY_BUTTON, whiteSpace: "nowrap" }}
+              disabled={hiding}
+              aria-label={`${label} ${hidden ? "표시" : "숨기기"}`}
+            >
+              {hiding ? "…" : hidden ? "표시" : "숨기기"}
+            </button>
+          </form>
+
+          {/*
+            주소를 링크로 두면 그것이 콘텐츠 편집으로 가는 길인지 알 수 없다.
+            가는 곳을 이름으로 말하는 버튼을 따로 둔다.
+
+            **편집을 막는 것은 `locked` 뿐이다.** 사이트에서 감췄다고 못 고치게 하지 않는다 —
+            감춰 두고 다듬는 것이 흔한 순서다. 화면 쪽도 같은 값을 본다.
+          */}
+          {locked ? (
+            <span
+              style={{ ...SECONDARY_BUTTON, ...DISABLED_STYLE }}
+              aria-disabled="true"
+              title="편집이 잠긴 메뉴입니다"
+            >
+              편집
+            </span>
+          ) : (
+            <Link
+              href={`/sites/${siteSlug}/${slug}`}
+              style={SECONDARY_BUTTON}
+              aria-label={`${label} 콘텐츠 편집`}
+            >
+              편집
+            </Link>
+          )}
+
+          {/*
+            **id 를 보낸다. 슬러그가 아니다.** 전에는 슬러그를 보냈는데, 메뉴 id 가
+            `<사이트>/<메뉴>` 가 되면서 유스케이스가 대상을 찾지 못해 아무것도 지우지 않고
+            "이미 삭제된 메뉴입니다" 만 돌려줬다.
+          */}
+          <form ref={deleteFormRef} action={deleteAction}>
+            <input type="hidden" name="siteSlug" value={siteSlug} />
+            <input type="hidden" name="id" value={id} />
+            <button
+              type="button"
+              style={{ ...DANGER_BUTTON, whiteSpace: "nowrap" }}
+              disabled={deleting}
+              aria-label={`${label} 메뉴 삭제`}
+              onClick={() => setAsking(true)}
+            >
+              {deleting ? "삭제 중" : "삭제"}
+            </button>
+          </form>
+        </div>
 
         <ConfirmDialog
           open={asking}

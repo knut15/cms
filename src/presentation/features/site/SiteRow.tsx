@@ -6,6 +6,7 @@ import type { CSSProperties } from "react";
 
 import { deleteSiteAction } from "@/presentation/features/site/actions";
 import { ConfirmDialog } from "@/presentation/features/site/ConfirmDialog";
+import { useNotifiedAction } from "@/presentation/features/notice/notice";
 import type { FormState } from "@/presentation/features/site/form-state";
 import { EMPTY_FORM_STATE } from "@/presentation/features/site/form-state";
 import {
@@ -69,9 +70,10 @@ export function SiteRow({
   const formRef = useRef<HTMLFormElement>(null);
   const [asking, setAsking] = useState(false);
   const [state, formAction, pending] = useActionState<FormState, FormData>(
-    deleteSiteAction,
+    useNotifiedAction(deleteSiteAction),
     EMPTY_FORM_STATE,
   );
+
 
   return (
     <li

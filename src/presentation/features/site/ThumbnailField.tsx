@@ -9,7 +9,9 @@ import {
   HINT,
   LABEL,
   SECONDARY_BUTTON,
+  messageStyle,
 } from "@/presentation/features/site/form-styles";
+import { checkThumbnailFile } from "@/presentation/features/site/thumbnail-guard";
 
 export interface ThumbnailFieldProps {
   /** 미리보기 주소를 만들 때 쓴다 */
@@ -126,6 +128,8 @@ export function ThumbnailField({
   const [picked, setPicked] = useState<{ url: string; name: string } | null>(
     null,
   );
+  /** 받을 수 없는 파일을 골랐을 때의 문구. 서버로 보내기 전에 여기서 막는다 */
+  const [rejected, setRejected] = useState<string | null>(null);
 
   /*
    * `URL.createObjectURL` 은 브라우저가 잡아 둔 자원이라 **직접 놓아 줘야 한다.**
@@ -147,6 +151,7 @@ export function ThumbnailField({
   const clear = () => {
     setSaved(null);
     setPicked(null);
+    setRejected(null);
     if (inputRef.current !== null) {
       inputRef.current.value = "";
     }
@@ -185,11 +190,26 @@ export function ThumbnailField({
           style={VISUALLY_HIDDEN}
           onChange={(event) => {
             const file = event.target.files?.[0];
-            setPicked(
-              file === undefined
-                ? null
-                : { url: URL.createObjectURL(file), name: file.name },
-            );
+            if (file === undefined) {
+              setPicked(null);
+              setRejected(null);
+              return;
+            }
+
+            /*
+             * **보내기 전에 본다.** 너무 큰 파일은 서버 액션의 본문 상한에 걸려
+             * 액션에 닿지도 못하고, 그때는 실패 문구를 만들 기회조차 없다.
+             */
+            const problem = checkThumbnailFile(file);
+            if (problem !== null) {
+              setRejected(problem);
+              setPicked(null);
+              event.target.value = "";
+              return;
+            }
+
+            setRejected(null);
+            setPicked({ url: URL.createObjectURL(file), name: file.name });
           }}
         />
 
@@ -215,6 +235,12 @@ export function ThumbnailField({
 
         {fileName === null ? null : <span style={FILE_NAME}>{fileName}</span>}
       </div>
+
+      {rejected === null ? null : (
+        <p role="status" aria-live="polite" style={messageStyle(false)}>
+          {rejected}
+        </p>
+      )}
 
       <p style={HINT}>
         {EXTENSIONS} · 최대 {MAX_MB}MB · <strong>16:9 권장</strong>(예 1600×900).

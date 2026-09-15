@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 
+import { useNotifiedAction } from "@/presentation/features/notice/notice";
 import type { FormState } from "@/presentation/features/site/form-state";
 import { EMPTY_FORM_STATE } from "@/presentation/features/site/form-state";
 import {
@@ -47,7 +48,7 @@ export function SlugForm({
   hint,
 }: SlugFormProps) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(
-    action,
+    useNotifiedAction(action),
     EMPTY_FORM_STATE,
   );
 
@@ -98,9 +99,12 @@ export function SlugForm({
 
       {/* 결과는 live region 으로 알린다. 폼이 페이지 이동 없이 갱신되므로
           스크린리더가 변화를 알 방법이 이것뿐이다 */}
-      <p role="status" aria-live="polite" style={messageStyle(state.ok)}>
-        {state.message}
-      </p>
+      {/* 실패만 그 자리에 남긴다. 성공은 완료 창이 알린다 */}
+      {!state.ok && state.message !== "" ? (
+        <p role="status" aria-live="polite" style={messageStyle(false)}>
+          {state.message}
+        </p>
+      ) : null}
     </form>
   );
 }

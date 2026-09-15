@@ -98,12 +98,12 @@ export function ConfirmDialog({
 
 /** 가운데 정렬과 뒤쪽 어둡게는 `globals.css` 가 맡는다 — 인라인으로 닿지 않는 것들이다 */
 const DIALOG: CSSProperties = {
-  width: "min(420px, calc(100vw - 2rem))",
+  width: "min(420px, calc(100vw - var(--space-8) * 2))",
   padding: 0,
-  boxShadow: "var(--shadow-lg, 0 24px 48px rgb(0 0 0 / 0.35))",
-  border: "1px solid var(--color-border-strong)",
+  boxShadow: "var(--shadow-popover)",
+  border: "1px solid var(--color-border-subtle)",
   borderRadius: "var(--radius-lg)",
-  background: "var(--color-bg-surface)",
+  background: "var(--color-bg-elevated)",
   color: "var(--color-text-primary)",
 };
 
@@ -111,7 +111,7 @@ const BODY: CSSProperties = {
   display: "flex",
   flexDirection: "column",
   gap: "var(--space-3)",
-  padding: "var(--space-5)",
+  padding: "var(--space-6)",
 };
 
 const TITLE: CSSProperties = {

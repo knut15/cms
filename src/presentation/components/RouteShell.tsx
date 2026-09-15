@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { AppShell } from "@/presentation/components/AppShell";
 import { SignOutButton } from "@/presentation/features/auth/SignOutButton";
+import { NoticeProvider } from "@/presentation/features/notice/notice";
 import { PageTransition } from "@/presentation/motion/PageTransition";
 
 interface RouteMeta {
@@ -126,17 +127,23 @@ export function RouteShell({
 
   const meta = resolveMeta(pathname, siteLinks ?? []);
 
+  /*
+   * 완료 알림 창을 **셸 바깥이 아니라 여기** 둔다. 쓰기 폼은 사이트 관리와 설정 양쪽에
+   * 흩어져 있고, 그 전부가 이 래퍼 아래에 있다.
+   */
   return (
-    <AppShell
-      menuKeys={menuKeys}
-      siteLinks={siteLinks}
-      title={meta.title}
-      backHref={meta.backHref}
-      backLabel={meta.backLabel}
-      maxWidth={meta.maxWidth}
-      headerActions={<SignOutButton visible={authEnabled} />}
-    >
-      <PageTransition routeKey={pathname}>{children}</PageTransition>
-    </AppShell>
+    <NoticeProvider>
+      <AppShell
+        menuKeys={menuKeys}
+        siteLinks={siteLinks}
+        title={meta.title}
+        backHref={meta.backHref}
+        backLabel={meta.backLabel}
+        maxWidth={meta.maxWidth}
+        headerActions={<SignOutButton visible={authEnabled} />}
+      >
+        <PageTransition routeKey={pathname}>{children}</PageTransition>
+      </AppShell>
+    </NoticeProvider>
   );
 }

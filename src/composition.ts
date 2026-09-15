@@ -5,8 +5,10 @@ import { readContentConfig } from "@/infrastructure/config/content-config";
 import { readGithubConfig } from "@/infrastructure/config/github-config";
 import { readDataSourceConfig } from "@/infrastructure/config/data-source-config";
 import { createGithubSiteRepository } from "@/infrastructure/github/github-site-repository";
+import { createGithubPresetRepository } from "@/infrastructure/github/github-preset-repository";
 import { createGithubThumbnailStore } from "@/infrastructure/github/github-thumbnail-store";
 import { createMdxSiteRepository } from "@/infrastructure/mdx/mdx-site-repository";
+import { createMdxPresetRepository } from "@/infrastructure/mdx/mdx-preset-repository";
 import { createMdxThumbnailStore } from "@/infrastructure/mdx/mdx-thumbnail-store";
 import { createMockAdapters } from "@/infrastructure/mock";
 import { createSupabaseAdapters } from "@/infrastructure/supabase";
@@ -96,6 +98,25 @@ export function createDashboardDeps(): DashboardDeps {
         ? createMdxThumbnailStore({ sitesRoot: content.sitesRoot })
         : null;
 
+  /**
+   * 사이트의 구조화된 데이터. 글·이미지와 **같은 자리**에서 읽는다 —
+   * 글은 GitHub 에 쓰면서 데이터만 로컬을 보면 한 사이트가 두 곳으로 갈린다.
+   *
+   * 배선이 있어도 그 사이트에 파일이 없으면 화면은 뜨지 않는다(`getPresetScreen`).
+   */
+  const presets =
+    github.mode === "github"
+      ? createGithubPresetRepository({
+          token: github.token,
+          owner: github.owner,
+          repo: github.repo,
+          branch: github.branch,
+          sitesRoot: github.sitesRoot,
+        })
+      : content.mode === "files"
+        ? createMdxPresetRepository({ sitesRoot: content.sitesRoot })
+        : null;
+
   if (config.mode === "supabase") {
     const adapters = createSupabaseAdapters({
       url: config.url,
@@ -106,6 +127,7 @@ export function createDashboardDeps(): DashboardDeps {
       ...adapters,
       sites: sites ?? adapters.sites,
       thumbnails,
+      presets,
       contentSource,
       clock: systemClock,
       auth,
@@ -121,6 +143,7 @@ export function createDashboardDeps(): DashboardDeps {
     ...adapters,
     sites: sites ?? adapters.sites,
     thumbnails,
+    presets,
     contentSource,
     clock: systemClock,
     auth,

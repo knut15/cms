@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 
 import { ConfirmDialog } from "@/presentation/features/site/ConfirmDialog";
+import { useNotifiedAction } from "@/presentation/features/notice/notice";
 import type { FormState } from "@/presentation/features/site/form-state";
 import { EMPTY_FORM_STATE } from "@/presentation/features/site/form-state";
 import {
@@ -51,7 +52,7 @@ export function DeleteForm({
   const formRef = useRef<HTMLFormElement>(null);
   const [asking, setAsking] = useState(false);
   const [state, formAction, pending] = useActionState<FormState, FormData>(
-    action,
+    useNotifiedAction(action),
     EMPTY_FORM_STATE,
   );
 
@@ -79,9 +80,12 @@ export function DeleteForm({
         {pending ? "삭제 중…" : label}
       </button>
 
-      <span role="status" aria-live="polite" style={messageStyle(state.ok)}>
-        {state.message}
-      </span>
+      {/* 실패만 그 자리에 남긴다. 무엇을 고쳐야 하는지는 버튼 옆에서 읽어야 한다 */}
+      {!state.ok && state.message !== "" ? (
+        <span role="status" aria-live="polite" style={messageStyle(false)}>
+          {state.message}
+        </span>
+      ) : null}
 
       <ConfirmDialog
         open={asking}
