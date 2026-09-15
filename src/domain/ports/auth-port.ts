@@ -38,16 +38,19 @@ export interface AuthPort {
    */
   getSignedInEmail(): Promise<string | null>;
 
-  /** 매직 링크를 보낸다. `redirectTo` 는 확인 라우트의 절대 URL 이다 */
-  sendMagicLink(input: {
-    readonly email: string;
-    readonly redirectTo: string;
+  /**
+   * 이메일과 비밀번호로 로그인한다.
+   *
+   * 성공하면 구현이 세션 쿠키를 쓴다 — **응답을 만들 수 있는 곳에서만** 불러야 한다
+   * (서버 액션·route handler). 서버 컴포넌트 렌더 중에 부르면 쿠키 쓰기가 조용히 실패한다.
+   */
+  signIn(input: {
+    email: string;
+    password: string;
   }): Promise<AuthActionResult>;
 
-  /** 메일 링크로 돌아온 토큰을 세션으로 바꾼다 */
-  verifyMagicLink(tokenHash: string): Promise<AuthActionResult>;
+  /** 설정 상태를 설명한다. 화면이 그대로 보여준다 */
+  describe(): AuthDescription;
 
   signOut(): Promise<void>;
-
-  describe(): AuthDescription;
 }

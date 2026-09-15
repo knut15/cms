@@ -5,45 +5,35 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import {
-  IconActivity,
-  IconContent,
-  IconOverview,
-  IconSettings,
-  IconUsers,
-} from "@/presentation/components/icons";
+import { findNavCatalogItem } from "@/presentation/components/nav-catalog";
 import { SideNav } from "@/presentation/components/SideNav";
 import { PAGE_TITLE_ID, TopBar } from "@/presentation/components/TopBar";
-import type {
-  BreadcrumbItem,
-  NavAppItem,
-  NavItem,
-} from "@/presentation/components/types";
+import type { NavAppItem, NavItem } from "@/presentation/components/types";
 import { useMediaQuery } from "@/presentation/hooks/use-media-query";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-/** 상단 고정 메뉴. 순서는 SideNav 스펙이 고정한다 */
-const NAV_ITEMS: NavItem[] = [
-  { id: "overview", label: "개요", href: "/", icon: <IconOverview /> },
-  { id: "content", label: "콘텐츠", href: "/content", icon: <IconContent /> },
-  { id: "users", label: "사용자", href: "/users", icon: <IconUsers /> },
-  { id: "activity", label: "활동", href: "/activity", icon: <IconActivity /> },
-  { id: "settings", label: "설정", href: "/settings", icon: <IconSettings /> },
-];
 
 export interface AppShellProps {
   /** main 영역에 렌더할 화면 내용 */
   children: ReactNode;
   /** TopBar 에 넘길 페이지 제목 */
   title: string;
-  /** TopBar 상단 경로. 비어 있으면 렌더하지 않는다 */
-  breadcrumb?: BreadcrumbItem[];
+  /** 뒤로 갈 곳. 있으면 제목 왼쪽에 화살표가 생긴다 */
+  backHref?: string;
+  /** 뒤로가기 버튼의 접근성 라벨 */
+  backLabel?: string;
   /** TopBar 우측에 ThemeToggle 앞으로 끼워 넣을 액션 */
   headerActions?: ReactNode;
   /** main 콘텐츠 최대 폭. activity/settings 는 960 */
   maxWidth?: 960 | 1440;
+  /**
+   * 사이드바에 그릴 항목의 키와 순서. 설정 화면에서 정하고 레이아웃이 내려보낸다.
+   * 카탈로그에 없는 키는 버린다 — 저장된 옛 구성이 사라진 화면을 가리킬 수 있다.
+   */
+  menuKeys: readonly string[];
+  /** "사이트" 항목 아래에 나열할 사이트. 데이터에서 오므로 비어 있을 수 있다 */
+  siteLinks?: readonly { slug: string; name: string }[];
   /** SideNav "앱" 그룹에 나열할 항목 */
   apps?: NavAppItem[];
   /** SideNav 앱 그룹의 로딩·에러 상태 */
@@ -63,8 +53,11 @@ export interface AppShellProps {
  */
 export function AppShell({
   children,
+  menuKeys,
+  siteLinks = [],
   title,
-  breadcrumb = [],
+  backHref,
+  backLabel,
   headerActions,
   maxWidth = 1440,
   apps,
@@ -72,6 +65,25 @@ export function AppShell({
   className,
 }: AppShellProps) {
   const pathname = usePathname();
+
+  // 카탈로그(코드) + 순서·표시(설정) + 사이트 목록(데이터)을 여기서 합친다.
+  // 셋을 각각 아는 곳이 달라서 합치는 자리도 한 곳이어야 한다
+  const navItems: NavItem[] = menuKeys.flatMap((key) => {
+    const item = findNavCatalogItem(key);
+    if (item === undefined) return [];
+    if (key !== "sites") return [item];
+    return [
+      {
+        ...item,
+        children: siteLinks.map((site) => ({
+          id: site.slug,
+          label: site.name,
+          href: `/sites/${site.slug}`,
+        })),
+      },
+    ];
+  });
+
   const isDrawer = useMediaQuery("(max-width: 1023px)");
   const isRail = useMediaQuery("(min-width: 1024px) and (max-width: 1279px)");
   const [open, setOpen] = useState(false);
@@ -141,7 +153,7 @@ export function AppShell({
 
       <div className="ui-shell__sidebar" ref={sidebarRef} inert={isDrawer && !open}>
         <SideNav
-          items={NAV_ITEMS}
+          items={navItems}
           apps={apps}
           appsState={appsState}
           collapsed={isRail}
@@ -161,7 +173,8 @@ export function AppShell({
       <div className="ui-shell__main">
         <TopBar
           title={title}
-          breadcrumb={breadcrumb}
+          backHref={backHref}
+          backLabel={backLabel}
           actions={headerActions}
           onMenuClick={isDrawer ? () => setOpen((value) => !value) : undefined}
           menuOpen={open}

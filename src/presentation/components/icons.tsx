@@ -51,6 +51,17 @@ export function IconContent(props: IconProps) {
   );
 }
 
+/** 사이트 관리. 사이트 구조(위 칸 + 아래 칸들)를 단순화한 모양이다 */
+export function IconSites(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="3" y="4" width="18" height="5" rx="1.5" />
+      <rect x="3" y="13" width="7" height="7" rx="1.5" />
+      <rect x="14" y="13" width="7" height="7" rx="1.5" />
+    </Svg>
+  );
+}
+
 export function IconUsers(props: IconProps) {
   return (
     <Svg {...props}>
@@ -200,6 +211,15 @@ export function IconArrowDown(props: IconProps) {
   return (
     <Svg {...props}>
       <path d="M12 5v14M6 13l6 6 6-6" />
+    </Svg>
+  );
+}
+
+export function IconArrowLeft(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M19 12H5" />
+      <path d="m12 19-7-7 7-7" />
     </Svg>
   );
 }

@@ -8,7 +8,7 @@ import type {
 } from "@/domain/ports";
 
 /**
- * Supabase 매직 링크 인증 어댑터.
+ * Supabase 이메일·비밀번호 인증 어댑터.
  *
  * ⚠️ **서버 전용이다.** `next/headers` 의 `cookies()` 를 쓰므로 서버 컴포넌트·서버 액션·
  * Route Handler 안에서만 동작한다. 이 파일이 프레임워크(`next/headers`)를 참조하는 것은
@@ -20,7 +20,8 @@ import type {
 export interface SupabaseAuthOptions {
   readonly url: string;
   /** anon 키. service role 키를 여기 넣으면 안 된다 */
-  readonly anonKey: string;
+  /** publishable 키 (옛 이름 anon). 브라우저 세션에 실리는 공개 키다 */
+  readonly publishableKey: string;
   readonly allowlistCount: number;
 }
 
@@ -32,7 +33,7 @@ export interface SupabaseAuthOptions {
  * **프록시가 없으면 세션이 만료된 뒤 되살아나지 않는다.**
  */
 function createClient(options: SupabaseAuthOptions, cookieStore: Awaited<ReturnType<typeof cookies>>) {
-  return createServerClient(options.url, options.anonKey, {
+  return createServerClient(options.url, options.publishableKey, {
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (cookiesToSet) => {
@@ -52,7 +53,7 @@ export function createSupabaseAuth(options: SupabaseAuthOptions): AuthPort {
   const describe = (): AuthDescription => ({
     mode: "supabase",
     detail:
-      "Supabase 매직 링크로 로그인합니다. 관리자 목록에 등록된 주소만 링크를 받습니다.",
+      "Supabase 이메일·비밀번호로 로그인합니다. 관리자 목록에 등록된 주소만 통과합니다.",
     allowlistCount: options.allowlistCount,
   });
 
@@ -71,40 +72,35 @@ export function createSupabaseAuth(options: SupabaseAuthOptions): AuthPort {
       return typeof email === "string" && email !== "" ? email : null;
     },
 
-    async sendMagicLink({ email, redirectTo }): Promise<AuthActionResult> {
+    async signIn({ email, password }): Promise<AuthActionResult> {
       const client = createClient(options, await cookies());
-      const { error } = await client.auth.signInWithOtp({
+      const { error } = await client.auth.signInWithPassword({
         email,
-        options: {
-          emailRedirectTo: redirectTo,
-          // 관리자는 미리 등록된 사람뿐이다. 링크로 새 계정이 생기지 않게 막는다
-          shouldCreateUser: true,
-        },
+        password,
       });
 
       if (error !== null) {
+        /*
+         * 원문을 서버 로그에만 남긴다. 화면에는 뭉갠 문구를 준다 —
+         * 여기서는 원문이 **계정 존재 여부를 알려 준다**(없는 계정과 틀린 비밀번호의
+         * 응답이 다를 수 있다). 발송 실패와 달리 이쪽은 열거 통로가 된다.
+         */
+        console.error("[auth] signInWithPassword 실패", {
+          status: error.status,
+          code: error.code,
+          message: error.message,
+        });
+
+        if (error.status === 429) {
+          return {
+            ok: false,
+            message:
+              "시도가 너무 잦습니다. 잠시 뒤에 다시 시도해 주세요.",
+          };
+        }
         return {
           ok: false,
-          // 공급자 원문을 그대로 흘리지 않는다. 계정 존재 여부가 새어 나갈 수 있다
-          message:
-            "로그인 링크를 보내지 못했습니다. 잠시 후 다시 시도해 주세요.",
-        };
-      }
-      return { ok: true, message: "로그인 링크를 보냈습니다." };
-    },
-
-    async verifyMagicLink(tokenHash: string): Promise<AuthActionResult> {
-      const client = createClient(options, await cookies());
-      const { error } = await client.auth.verifyOtp({
-        type: "email",
-        token_hash: tokenHash,
-      });
-
-      if (error !== null) {
-        return {
-          ok: false,
-          message:
-            "로그인 링크가 만료되었거나 이미 사용되었습니다. 다시 요청해 주세요.",
+          message: "이메일 또는 비밀번호가 올바르지 않습니다.",
         };
       }
       return { ok: true, message: "로그인되었습니다." };

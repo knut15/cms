@@ -12,8 +12,11 @@ export type AuthConfig =
   | {
       readonly mode: "supabase";
       readonly url: string;
-      /** **anon 키다.** service role 키를 인증에 쓰면 안 된다 — 아래 주석 참조 */
-      readonly anonKey: string;
+      /**
+       * **publishable 키다** (옛 이름 anon). 브라우저 세션에 실리는 공개 키다.
+       * secret 키(옛 service_role)를 인증에 쓰면 안 된다 — 아래 주석 참조
+       */
+      readonly publishableKey: string;
       readonly allowlist: readonly string[];
     }
   | {
@@ -31,7 +34,7 @@ export type AuthConfig =
     };
 
 const URL_VAR = "NEXT_PUBLIC_SUPABASE_URL";
-const ANON_VAR = "NEXT_PUBLIC_SUPABASE_ANON_KEY";
+const PUBLISHABLE_VAR = "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY";
 const ALLOWLIST_VAR = "ADMIN_EMAILS";
 const DISABLE_VAR = "AUTH_DISABLED";
 
@@ -55,15 +58,22 @@ function parseAllowlist(raw: string): readonly string[] {
  * 이 방향이 중요하다 — 환경 변수를 빠뜨린 배포는 "아무나 들어오는 관리자 화면" 이 아니라
  * "아무도 못 들어가는 화면" 이 된다. 전자는 사고고 후자는 불편이다.
  *
- * **anon 키를 쓰는 이유:** 인증 세션은 브라우저 쿠키에 실리고 그 클라이언트는
- * 사용자 권한으로 동작해야 한다. `SUPABASE_SERVICE_ROLE_KEY` 는 RLS 를 우회하는
+ * **publishable 키를 쓰는 이유:** 인증 세션은 브라우저 쿠키에 실리고 그 클라이언트는
+ * 사용자 권한으로 동작해야 한다. secret 키(옛 `service_role`)는 RLS 를 우회하는
  * 전권 키라 세션 클라이언트에 쓰면 로그인한 사람이 무엇이든 할 수 있게 된다.
- * 데이터 조회용(service role)과 인증용(anon)은 **다른 키**다.
+ * 데이터 조회용(secret)과 인증용(publishable)은 **다른 키**다.
+ *
+ * Supabase 가 2025 년에 키 이름을 바꿨다 — `anon` → `publishable`,
+ * `service_role` → `secret`. 값의 역할은 그대로다.
  */
 export function readAuthConfig(): AuthConfig {
   const allowlist = parseAllowlist(readTrimmed(process.env.ADMIN_EMAILS));
   const url = readTrimmed(process.env.NEXT_PUBLIC_SUPABASE_URL);
-  const anonKey = readTrimmed(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  // Supabase 가 키 이름을 바꿨다: anon → publishable, service_role → secret.
+  // `process.env.X` 를 리터럴로 적어야 Next 가 빌드 시점에 값을 치환한다
+  const publishableKey = readTrimmed(
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  );
   const disabled = readTrimmed(process.env.AUTH_DISABLED).toLowerCase() === "true";
 
   if (disabled) {
@@ -79,8 +89,8 @@ export function readAuthConfig(): AuthConfig {
   if (url === "") {
     missing.push(URL_VAR);
   }
-  if (anonKey === "") {
-    missing.push(ANON_VAR);
+  if (publishableKey === "") {
+    missing.push(PUBLISHABLE_VAR);
   }
   if (allowlist.length === 0) {
     missing.push(ALLOWLIST_VAR);
@@ -95,5 +105,5 @@ export function readAuthConfig(): AuthConfig {
     };
   }
 
-  return { mode: "supabase", url, anonKey, allowlist };
+  return { mode: "supabase", url, publishableKey, allowlist };
 }

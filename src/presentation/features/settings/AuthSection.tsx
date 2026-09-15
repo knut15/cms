@@ -59,7 +59,7 @@ export async function AuthSection({ className }: { className?: string }) {
       <div style={BODY_STYLE}>
         <StatusBadge
           variant={enabled ? "success" : "error"}
-          label={enabled ? "매직 링크 로그인 사용 중" : "인증 꺼짐"}
+          label={enabled ? "비밀번호 로그인 사용 중" : "인증 꺼짐"}
         />
         <p style={DETAIL_STYLE}>{auth.detail}</p>
         <p style={DETAIL_STYLE}>

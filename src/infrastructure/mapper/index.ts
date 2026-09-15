@@ -13,5 +13,10 @@ export {
   mapUserRow,
   toMetricSeries,
 } from "@/infrastructure/mapper/dashboard-mapper";
+export {
+  mapContentEntryRow,
+  mapNavigationRow,
+  mapSiteRow,
+} from "@/infrastructure/mapper/site-mapper";
 export type { MappedRows, Row } from "@/infrastructure/mapper/row";
 export { isRow, mapRows } from "@/infrastructure/mapper/row";

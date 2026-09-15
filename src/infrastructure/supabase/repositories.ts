@@ -4,10 +4,13 @@ import type { ContentItem } from "@/domain/content/content-item";
 import type { MetricSeries } from "@/domain/metric/metric";
 import type {
   ActivityRepository,
+  AdminRepository,
   AppRepository,
+  CmsMenuRepository,
   ContentRepository,
   DataSourceInfoPort,
   MetricRepository,
+  SiteRepository,
   UserRepository,
 } from "@/domain/ports";
 import type { AppId } from "@/domain/shared";
@@ -25,6 +28,9 @@ import {
   toMetricSeries,
 } from "@/infrastructure/mapper";
 import type { ServerSupabaseClient } from "@/infrastructure/supabase/client";
+import { createSupabaseAdminRepository } from "@/infrastructure/supabase/admin-repository";
+import { createSupabaseCmsMenuRepository } from "@/infrastructure/supabase/cms-menu-repository";
+import { createSupabaseSiteRepository } from "@/infrastructure/supabase/site-repository";
 import {
   createServerSupabaseClient,
   describeProjectHost,
@@ -70,26 +76,33 @@ export interface SupabaseAdapters {
   readonly metrics: MetricRepository;
   readonly activity: ActivityRepository;
   readonly content: ContentRepository;
+  readonly sites: SiteRepository;
+  readonly cmsMenu: CmsMenuRepository;
+  readonly admins: AdminRepository;
   readonly users: UserRepository;
   readonly dataSource: DataSourceInfoPort;
 }
 
 export interface SupabaseAdapterOptions {
   readonly url: string;
-  readonly serviceRoleKey: string;
+  /** secret 키 (옛 이름 service_role) */
+  readonly secretKey: string;
   readonly now: NowFn;
 }
 
 export function createSupabaseAdapters(
   options: SupabaseAdapterOptions,
 ): SupabaseAdapters {
-  const client = createServerSupabaseClient(options.url, options.serviceRoleKey);
+  const client = createServerSupabaseClient(options.url, options.secretKey);
 
   return {
     apps: createAppRepository(client),
     metrics: createMetricRepository(client, options.now),
     activity: createActivityRepository(client),
     content: createContentRepository(client),
+    sites: createSupabaseSiteRepository(client, options.now),
+    cmsMenu: createSupabaseCmsMenuRepository(client),
+    admins: createSupabaseAdminRepository(client, options.now),
     users: createUserRepository(client),
     dataSource: {
       // 키를 넣지 않는다. 호스트만 남긴다

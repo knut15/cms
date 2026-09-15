@@ -19,12 +19,25 @@ export interface BreadcrumbItem {
   href?: string;
 }
 
+/** SideNav 항목의 하위 한 칸. 아이콘 없이 들여쓰기로만 구분한다. */
+export interface NavSubItem {
+  id: string;
+  label: string;
+  href: string;
+}
+
 /** SideNav 상단 고정 메뉴 항목. */
 export interface NavItem {
   id: string;
   label: string;
   href: string;
   icon: ReactNode;
+  /**
+   * 하위 항목. 데이터에서 오므로 비어 있을 수 있다.
+   * 아이콘 레일(collapsed)에서는 렌더하지 않는다 — 들여쓰기로만 구분하는 항목이라
+   * 라벨이 사라지면 서로 구별할 수 없다.
+   */
+  children?: NavSubItem[];
 }
 
 /** SideNav "앱" 그룹 항목. `seriesToken` 은 `--chart-series-N` 토큰 이름이다. */

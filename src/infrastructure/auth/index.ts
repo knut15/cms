@@ -29,7 +29,7 @@ export function createAuthAdapters(config: AuthConfig): AuthAdapters {
     return {
       auth: createSupabaseAuth({
         url: config.url,
-        anonKey: config.anonKey,
+        publishableKey: config.publishableKey,
         allowlistCount: config.allowlist.length,
       }),
       adminAllowlist: config.allowlist,

@@ -6,7 +6,7 @@ import { createDashboardDeps } from "@/composition";
 import { LoginForm } from "@/presentation/features/auth/LoginForm";
 
 /**
- * `/login` — 매직 링크 로그인.
+ * `/login` — 이메일·비밀번호 로그인.
  *
  * `force-dynamic` 인 이유: 세션과 인증 설정을 요청 시점에 읽는다.
  * 이 화면이 정적으로 굳으면 빌드 시점의 설정이 영원히 남는다.
@@ -65,7 +65,7 @@ export default async function Page(props: PageProps<"/login">) {
       ? rawNext
       : "";
   const denied = params.denied !== undefined;
-  const expired = params.expired !== undefined;
+
 
   return (
     <main style={PAGE_STYLE}>
@@ -73,15 +73,9 @@ export default async function Page(props: PageProps<"/login">) {
         <div>
           <h1 style={{ margin: 0, fontSize: "var(--font-size-title)" }}>앱 관리 CMS</h1>
           <p style={{ ...NOTE_STYLE, marginTop: "var(--space-2)" }}>
-            등록된 관리자 주소로 로그인 링크를 보냅니다.
+            등록된 관리자만 들어올 수 있습니다.
           </p>
         </div>
-
-        {expired ? (
-          <p style={WARN_STYLE} role="alert">
-            로그인 링크가 만료되었거나 이미 사용되었습니다. 아래에서 다시 요청해 주세요.
-          </p>
-        ) : null}
 
         {denied ? (
           <p style={WARN_STYLE} role="alert">
@@ -99,8 +93,8 @@ export default async function Page(props: PageProps<"/login">) {
         )}
 
         <p style={NOTE_STYLE}>
-          비밀번호가 없습니다. 메일로 받은 링크를 열면 로그인됩니다. 링크는 한 번만
-          쓸 수 있고 일정 시간이 지나면 만료됩니다.
+          계정은 관리자가 미리 등록합니다. 비밀번호를 잊었다면 Supabase 대시보드에서
+          재설정해야 합니다.
         </p>
       </div>
     </main>

@@ -1,10 +1,15 @@
+import type { ContentSourceInfo } from "@/domain/site/content-source";
 import type {
   ActivityRepository,
+  AdminRepository,
   AppRepository,
+  CmsMenuRepository,
   ContentRepository,
   AuthPort,
   DataSourceInfoPort,
   MetricRepository,
+  SiteRepository,
+  ThumbnailStore,
   UserRepository,
 } from "@/domain/ports";
 
@@ -26,12 +31,30 @@ export interface DashboardDeps {
   readonly metrics: MetricRepository;
   readonly activity: ActivityRepository;
   readonly content: ContentRepository;
+  /** 관리 대상 사이트와 그 메뉴·콘텐츠. 쓰기가 있는 포트다 */
+  readonly sites: SiteRepository;
+  /**
+   * 항목 썸네일 이미지를 두는 곳. **`null` 이면 이 배선에서는 이미지를 둘 데가 없다** —
+   * 사이트의 `public/` 이 손에 잡히는 파일·GitHub 모드에서만 채워진다.
+   * 화면은 이 값이 있을 때만 업로드를 내보인다.
+   */
+  readonly thumbnails: ThumbnailStore | null;
+  /**
+   * 그 글이 어디에 저장되는지. 설정에서 오는 **값**이라 포트로 감싸지 않았다
+   * (`adminAllowlist` 와 같은 판단).
+   */
+  readonly contentSource: ContentSourceInfo;
+  /** CMS 자신의 사이드바 구성. 이것도 쓰기가 있다 */
+  readonly cmsMenu: CmsMenuRepository;
   readonly users: UserRepository;
   readonly dataSource: DataSourceInfoPort;
   readonly clock: Clock;
 
   /** 인증 공급자. 신원만 다루고 인가는 `adminAllowlist` 로 이 레이어가 판정한다 */
   readonly auth: AuthPort;
+
+  /** 화면에서 추가·삭제하는 관리자 목록. 설정에서 오는 것은 아래 `adminAllowlist` 다 */
+  readonly admins: AdminRepository;
 
   /**
    * 관리자 이메일 목록. 설정에서 오는 **값**이라 포트로 감싸지 않았다.

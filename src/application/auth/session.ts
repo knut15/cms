@@ -25,7 +25,7 @@ export async function getSession(deps: DashboardDeps): Promise<SessionResult> {
     return { status: "unauthenticated" };
   }
 
-  if (!isAllowedAdmin(email, deps.adminAllowlist)) {
+  if (!isAllowedAdmin(email, await resolveAllowlist(deps))) {
     return { status: "forbidden", email: normalizeEmail(email) };
   }
 
@@ -33,6 +33,24 @@ export async function getSession(deps: DashboardDeps): Promise<SessionResult> {
     status: "authenticated",
     admin: { id: normalizeEmail(email), email: normalizeEmail(email) },
   };
+}
+
+/**
+ * 통과시킬 주소 전부 — 설정(`ADMIN_EMAILS`)과 저장소를 합친 것.
+ *
+ * **저장소 조회가 실패해도 설정 쪽은 살린다.** DB 가 잠깐 응답하지 않는다고
+ * 관리자 전원이 잠기면, 그 상태를 고치러 들어갈 방법도 함께 사라진다.
+ * 반대로 저장소만 믿고 설정을 버리면 테이블을 비운 순간 같은 일이 생긴다.
+ */
+async function resolveAllowlist(
+  deps: DashboardDeps,
+): Promise<readonly string[]> {
+  try {
+    const stored = await deps.admins.listAdminEmails();
+    return [...deps.adminAllowlist, ...stored.map((row) => row.email)];
+  } catch {
+    return deps.adminAllowlist;
+  }
 }
 
 /** `requireAdmin` 이 던지는 오류. 화면은 `reason` 으로 문구를 가른다 */
