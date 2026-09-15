@@ -3,8 +3,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 
-import { SECONDARY_BUTTON } from "@/presentation/features/site/form-styles";
-
 export interface ModalProps {
   open: boolean;
   /** 제목 줄. 무엇을 편집하는지 이름까지 적는다 */
@@ -55,19 +53,18 @@ export function Modal({
       onClose={onClose}
       onCancel={onClose}
     >
+      {/*
+        **닫기 버튼을 여기 두지 않는다.** 내용이 자기 바닥 줄에 저장과 나란히 둔다 —
+        닫기와 저장은 같은 자리에서 고르는 일이라 화면의 양 끝에 흩어져 있으면
+        눈이 두 번 움직인다. Esc 와 바깥 클릭은 그대로 닫는다.
+      */}
       <div style={HEADER}>
-        <div style={{ minWidth: 0 }}>
-          <h2 id="modal-title" style={TITLE}>
-            {title}
-          </h2>
-          {description === undefined ? null : (
-            <p style={DESCRIPTION}>{description}</p>
-          )}
-        </div>
-
-        <button type="button" style={SECONDARY_BUTTON} onClick={onClose}>
-          닫기
-        </button>
+        <h2 id="modal-title" style={TITLE}>
+          {title}
+        </h2>
+        {description === undefined ? null : (
+          <p style={DESCRIPTION}>{description}</p>
+        )}
       </div>
 
       <div style={BODY}>{children}</div>
@@ -102,9 +99,8 @@ const DIALOG: CSSProperties = {
 /** 머리글은 붙어 있다. 길게 스크롤해도 무엇을 고치는 중인지 사라지지 않는다 */
 const HEADER: CSSProperties = {
   display: "flex",
-  alignItems: "flex-start",
-  justifyContent: "space-between",
-  gap: "var(--space-3)",
+  flexDirection: "column",
+  gap: "var(--space-1)",
   /* `.ui-card__header` 와 같은 자리다 */
   padding: "var(--space-6) var(--space-6) var(--space-4)",
   borderBottom: "1px solid var(--color-divider)",

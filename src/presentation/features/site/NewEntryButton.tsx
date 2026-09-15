@@ -55,6 +55,7 @@ export function NewEntryButton({
             siteSlug={siteSlug}
             menuSlug={menuSlug}
             canUploadThumbnail={canUploadThumbnail}
+            onCancel={() => setAdding(false)}
             onSaved={() => setAdding(false)}
           />
         ) : null}

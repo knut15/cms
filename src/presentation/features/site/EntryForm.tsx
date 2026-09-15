@@ -19,8 +19,10 @@ import {
   ROW,
   PREVIEW_PANE,
   PRIMARY_BUTTON,
+  SECONDARY_BUTTON_LG,
   SELECT,
   STACK,
+  STICKY_ACTIONS,
   TAB_BAR,
   TEXTAREA,
   messageStyle,
@@ -41,6 +43,11 @@ export interface EntryFormProps {
    * 없으면 그 칸을 **아예 내보이지 않는다** — 눌러 본 뒤에 안 된다는 것을 알면 늦다.
    */
   canUploadThumbnail: boolean;
+  /**
+   * 창을 닫는 길. **창 안에서 쓸 때만 넘긴다** — 없으면 닫기 버튼을 그리지 않는다.
+   * 페이지에 그대로 놓인 폼에는 닫을 것이 없다.
+   */
+  onCancel?: () => void;
   /**
    * 저장이 성공한 순간. 창 안에서 쓸 때 그 창을 닫는 데 쓴다.
    *
@@ -65,6 +72,7 @@ export function EntryForm({
   menuSlug,
   entry,
   canUploadThumbnail,
+  onCancel,
   onSaved,
 }: EntryFormProps) {
   const editing = entry !== undefined;
@@ -315,14 +323,33 @@ export function EntryForm({
         />
       ) : null}
 
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-        <button type="submit" style={PRIMARY_BUTTON} disabled={pending}>
-          {pending ? "저장하는 중…" : editing ? "수정 저장" : "항목 추가"}
-        </button>
+      {/*
+        저장 줄은 창 바닥에 붙는다. 실패 문구는 버튼 **위**에 쌓는다 —
+        옆에 두면 문구가 있고 없고에 따라 버튼이 좌우로 움직인다.
+      */}
+      <div style={STICKY_ACTIONS}>
+        {!state.ok && state.message !== "" ? (
+          <p role="status" aria-live="polite" style={messageStyle(false)}>
+            {state.message}
+          </p>
+        ) : null}
 
-        <p role="status" aria-live="polite" style={messageStyle(state.ok)}>
-          {state.message}
-        </p>
+        <div style={{ display: "flex", gap: "var(--space-2)" }}>
+          {onCancel === undefined ? null : (
+            <button
+              type="button"
+              style={SECONDARY_BUTTON_LG}
+              disabled={pending}
+              onClick={onCancel}
+            >
+              닫기
+            </button>
+          )}
+
+          <button type="submit" style={PRIMARY_BUTTON} disabled={pending}>
+            {pending ? "저장하는 중…" : editing ? "수정 저장" : "항목 추가"}
+          </button>
+        </div>
       </div>
     </form>
   );

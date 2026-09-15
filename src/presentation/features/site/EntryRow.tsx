@@ -197,6 +197,7 @@ export function EntryRow({
             menuSlug={menuSlug}
             entry={entry}
             canUploadThumbnail={canUploadThumbnail}
+            onCancel={() => setEditing(false)}
             onSaved={() => setEditing(false)}
           />
         ) : null}

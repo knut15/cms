@@ -49,9 +49,19 @@ export const TEXTAREA: CSSProperties = {
   lineHeight: 1.6,
 };
 
+/**
+ * 버튼 크기는 **두 값 중 하나다.** 각 버튼이 자기 높이를 따로 적으면 나란히 놓았을 때
+ * 하나만 작아지는 일이 생긴다 — 실제로 창 바닥의 닫기(32)와 저장(40)이 어긋났다.
+ *
+ * `md` 는 목록 줄에 여럿이 늘어서는 자리, `lg` 는 폼의 제출 줄이다.
+ */
+const SIZE_MD: CSSProperties = { height: 32, padding: "0 var(--space-3)" };
+const SIZE_LG: CSSProperties = { height: 40, padding: "0 var(--space-4)" };
+
 export const PRIMARY_BUTTON: CSSProperties = {
-  height: 40,
-  padding: "0 var(--space-4)",
+  ...SIZE_LG,
+  display: "inline-flex",
+  alignItems: "center",
   borderRadius: "var(--radius-md)",
   border: "none",
   background: "var(--color-accent-primary)",
@@ -62,8 +72,7 @@ export const PRIMARY_BUTTON: CSSProperties = {
 };
 
 export const DANGER_BUTTON: CSSProperties = {
-  height: 32,
-  padding: "0 var(--space-3)",
+  ...SIZE_MD,
   borderRadius: "var(--radius-md)",
   border: "1px solid var(--color-border-strong)",
   background: "transparent",
@@ -136,10 +145,9 @@ export const PREVIEW_PANE: CSSProperties = {
  * 링크에도 쓴다 — `<a>` 가 버튼처럼 보여야 하는 자리가 있다(콘텐츠 편집으로 가는 링크).
  */
 export const SECONDARY_BUTTON: CSSProperties = {
+  ...SIZE_MD,
   display: "inline-flex",
   alignItems: "center",
-  height: 32,
-  padding: "0 var(--space-3)",
   borderRadius: "var(--radius-md)",
   border: "1px solid var(--color-border-strong)",
   background: "transparent",
@@ -149,4 +157,40 @@ export const SECONDARY_BUTTON: CSSProperties = {
   textDecoration: "none",
   whiteSpace: "nowrap",
   cursor: "pointer",
+};
+
+/**
+ * 큰 중립 버튼. **주 버튼(`PRIMARY_BUTTON`)과 나란히 설 때 쓴다** —
+ * 크기가 다르면 한 줄에 선 두 버튼의 아래위가 어긋나 보인다.
+ */
+export const SECONDARY_BUTTON_LG: CSSProperties = {
+  ...SECONDARY_BUTTON,
+  ...SIZE_LG,
+};
+
+/**
+ * 창 안 폼의 저장 줄. **아래에 붙어 따라다닌다**(`sticky`).
+ *
+ * 폼이 길어 창 안쪽이 스크롤되는데, 버튼이 본문 끝에 있으면 저장하려고 매번 끝까지
+ * 내려야 한다. 붙여 두면 어디를 보고 있든 저장이 손에 닿는다.
+ *
+ * 음수 마진으로 **창 본문의 좌우 여백까지 채운다.** 안 그러면 가로로 짧은 띠가 떠서
+ * 아래에 무엇이 더 있는 것처럼 보인다. `bottom` 의 음수도 같은 이유 — 본문 아래
+ * 여백만큼 더 내려가 창 바닥에 닿는다.
+ *
+ * 배경을 주지 않으면 스크롤된 입력칸이 뒤로 비쳐 지나간다.
+ */
+export const STICKY_ACTIONS: CSSProperties = {
+  position: "sticky",
+  bottom: "calc(var(--space-6) * -1)",
+  zIndex: 1,
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  gap: "var(--space-2)",
+  marginInline: "calc(var(--space-6) * -1)",
+  marginBlockEnd: "calc(var(--space-6) * -1)",
+  padding: "var(--space-4) var(--space-6)",
+  borderTop: "1px solid var(--color-divider)",
+  background: "var(--color-bg-elevated)",
 };
