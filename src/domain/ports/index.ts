@@ -15,6 +15,7 @@ export type {
   DataSourceKind,
 } from "@/domain/ports/data-source-info-port";
 export type { MetricRepository } from "@/domain/ports/metric-repository";
+export type { PresetRepository } from "@/domain/ports/preset-repository";
 export type { SiteRepository } from "@/domain/ports/site-repository";
 export type { ThumbnailStore } from "@/domain/ports/thumbnail-store";
 export type { UserRepository } from "@/domain/ports/user-repository";

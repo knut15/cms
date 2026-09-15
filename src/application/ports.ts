@@ -8,6 +8,7 @@ import type {
   AuthPort,
   DataSourceInfoPort,
   MetricRepository,
+  PresetRepository,
   SiteRepository,
   ThumbnailStore,
   UserRepository,
@@ -39,6 +40,11 @@ export interface DashboardDeps {
    * 화면은 이 값이 있을 때만 업로드를 내보인다.
    */
   readonly thumbnails: ThumbnailStore | null;
+  /**
+   * 사이트의 구조화된 데이터(프리셋·소개 글). **그 데이터를 가진 사이트에서만** 채워진다.
+   * `null` 이면 그 화면이 아예 없다.
+   */
+  readonly presets: PresetRepository | null;
   /**
    * 그 글이 어디에 저장되는지. 설정에서 오는 **값**이라 포트로 감싸지 않았다
    * (`adminAllowlist` 와 같은 판단).

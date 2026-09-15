@@ -32,6 +32,11 @@ export interface MenuSummaryDto {
 export interface SiteNavigationDto {
   readonly site: Site;
   readonly menus: readonly MenuSummaryDto[];
+  /**
+   * 이 사이트가 프리셋 데이터를 갖고 있는가. 가진 사이트에만 그 화면으로 가는 길을 둔다 —
+   * 없는 사이트에 링크를 두면 눌러서 not-found 를 보게 된다.
+   */
+  readonly hasPresets: boolean;
 }
 
 /** `/sites/[site]/[menu]` 화면이 받는 전부 */

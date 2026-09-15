@@ -4,14 +4,30 @@ import type { CSSProperties } from "react";
 import type { SiteNavigationDto } from "@/application";
 import { getSiteNavigation } from "@/application";
 import { createDashboardDeps } from "@/composition";
+import Link from "next/link";
+
 import { Card } from "@/presentation/components/Card";
 import { EmptyState } from "@/presentation/components/EmptyState";
 import { requireSession } from "@/presentation/features/auth/require-session";
 import { createNavigationAction } from "@/presentation/features/site/actions";
 import { MenuRow } from "@/presentation/features/site/MenuRow";
+import { PRIMARY_BUTTON } from "@/presentation/features/site/form-styles";
 import { SlugForm } from "@/presentation/features/site/SlugForm";
 
 /** 삭제 경고. 위험을 색 하나로만 말하지 않도록 문장 자체가 결과를 적는다 */
+/**
+ * 포인트 색 버튼을 링크에 쓴다.
+ *
+ * `PRIMARY_BUTTON` 은 `<button>` 용이라 `display` 가 없다 — `<a>` 에 그대로 주면
+ * inline 이라 높이가 먹지 않는다. 색·모서리는 그대로 두고 배치만 더한다.
+ */
+const PRIMARY_LINK: CSSProperties = {
+  ...PRIMARY_BUTTON,
+  display: "inline-flex",
+  alignItems: "center",
+  textDecoration: "none",
+};
+
 const WARNING_STYLE: CSSProperties = {
   margin: 0,
   fontSize: "var(--font-size-body-sm)",
@@ -77,6 +93,29 @@ export async function SiteNavigationScreen({ siteSlug }: { siteSlug: string }) {
           <MenuList dto={dto} />
         </div>
       </Card>
+
+      {dto.hasPresets ? (
+        <Card
+          title="프리셋"
+          description="사진 프리셋과 소개 글은 글 목록이 아니라 전용 화면에서 고칩니다"
+        >
+          {/* 이 카드에 하나뿐인 동작이라 가운데 두고 포인트 색을 준다 */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              padding: "var(--space-4)",
+            }}
+          >
+            <Link
+              href={`/sites/${dto.site.slug}/presets`}
+              style={PRIMARY_LINK}
+            >
+              프리셋 편집
+            </Link>
+          </div>
+        </Card>
+      ) : null}
     </div>
   );
 }

@@ -41,5 +41,14 @@ export async function getSiteNavigation(
     };
   });
 
-  return { site, menus: summaries };
+  /*
+   * 파일이 실제로 있는지까지 본다. 배선이 있어도 그 사이트에 데이터가 없으면
+   * 화면은 not-found 라, 링크만 먼저 생기면 눌러 봐야 없다는 것을 알게 된다.
+   */
+  const hasPresets =
+    deps.presets === null
+      ? false
+      : (await deps.presets.listPresets(site.id)).length > 0;
+
+  return { site, menus: summaries, hasPresets };
 }
