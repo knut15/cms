@@ -182,18 +182,24 @@ export function EntryRow({
         description={`${menuSlug}/${entry.slug}.mdx`}
         onClose={() => setEditing(false)}
       >
-        {/* key 에 updatedAt 을 넣어 **저장할 때마다 폼을 다시 마운트한다.**
-            uncontrolled 폼의 defaultValue 는 첫 마운트에만 적용되므로,
-            id 만 key 로 쓰면 저장 뒤에도 입력칸이 이전 값을 들고 있다 —
-            특히 상태 select 가 실제 저장값과 어긋나 다음 저장에서 되돌아간다 */}
-        <EntryForm
-          key={`${entry.id}:${entry.updatedAt}`}
-          siteSlug={siteSlug}
-          menuSlug={menuSlug}
-          entry={entry}
-          canUploadThumbnail={canUploadThumbnail}
-          onSaved={() => setEditing(false)}
-        />
+        {/*
+          **창이 닫히면 폼을 떼어 낸다.** uncontrolled 폼의 `defaultValue` 는 첫 마운트에만
+          적용되므로, 붙여 둔 채로 두면 저장 뒤에도 입력칸이 이전 값을 들고 있다.
+          다음에 열 때 새로 마운트되면서 저장된 값으로 채워진다.
+
+          전에는 `key` 에 `updatedAt` 을 넣어 매번 다시 마운트했는데, 그 값이 파일 모드에서
+          **조회 시각**이라 저장 직후 서버가 새 값을 주는 순간 폼이 통째로 갈렸다 —
+          저장 성공 상태까지 함께 사라져 창이 닫히지도, 완료 알림이 뜨지도 않았다.
+        */}
+        {editing ? (
+          <EntryForm
+            siteSlug={siteSlug}
+            menuSlug={menuSlug}
+            entry={entry}
+            canUploadThumbnail={canUploadThumbnail}
+            onSaved={() => setEditing(false)}
+          />
+        ) : null}
       </Modal>
     </div>
   );

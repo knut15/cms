@@ -7,8 +7,8 @@ import { createDashboardDeps } from "@/composition";
 import { Card } from "@/presentation/components/Card";
 import { EmptyState } from "@/presentation/components/EmptyState";
 import { requireSession } from "@/presentation/features/auth/require-session";
-import { EntryForm } from "@/presentation/features/site/EntryForm";
 import { EntryRow } from "@/presentation/features/site/EntryRow";
+import { NewEntryButton } from "@/presentation/features/site/NewEntryButton";
 import type { SectionFilter } from "@/presentation/features/site/SectionTabs";
 import {
   SectionTabs,
@@ -92,22 +92,27 @@ export async function MenuEntriesScreen({
             있습니다. 글은 그대로 남아 있습니다.
           </p>
         </Card>
-      ) : (
-        <Card
-          title="새 콘텐츠"
-          description={`${dto.site.name} · '${dto.menu.label}' 메뉴에 추가합니다.`}
-        >
-          <EntryForm
-            siteSlug={dto.site.slug}
-            menuSlug={dto.menu.slug}
-            canUploadThumbnail={dto.canUploadThumbnail}
-          />
-        </Card>
-      )}
+      ) : null}
 
+      {/*
+        추가 버튼을 목록 카드의 머리에 둔다. 전에는 폼이 목록 위에 펼쳐져 있어
+        화면의 절반을 빈 입력칸이 차지했다 — 이 화면에서 더 자주 하는 일은
+        있는 글을 고치는 쪽이다.
+      */}
       <Card
         title="콘텐츠"
         description={`총 ${dto.entries.length}건 · 공개 ${countPublished(dto)}건`}
+        action={
+          locked ? undefined : (
+            <NewEntryButton
+              siteSlug={dto.site.slug}
+              menuSlug={dto.menu.slug}
+              menuLabel={dto.menu.label}
+              siteName={dto.site.name}
+              canUploadThumbnail={dto.canUploadThumbnail}
+            />
+          )
+        }
       >
         <div
           style={{

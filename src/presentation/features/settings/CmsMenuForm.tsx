@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import type { CSSProperties } from "react";
 
 import { saveCmsMenuAction } from "@/presentation/features/settings/cms-menu-actions";
+import { useNotifiedAction } from "@/presentation/features/notice/notice";
 import type { FormState } from "@/presentation/features/site/form-state";
 import { EMPTY_FORM_STATE } from "@/presentation/features/site/form-state";
 import {
@@ -77,7 +78,7 @@ const CHECK_LABEL: CSSProperties = {
 export function CmsMenuForm({ items }: { items: readonly CmsMenuFormItem[] }) {
   const [rows, setRows] = useState<readonly CmsMenuFormItem[]>(items);
   const [state, formAction, pending] = useActionState<FormState, FormData>(
-    saveCmsMenuAction,
+    useNotifiedAction(saveCmsMenuAction),
     EMPTY_FORM_STATE,
   );
 
@@ -153,9 +154,12 @@ export function CmsMenuForm({ items }: { items: readonly CmsMenuFormItem[] }) {
           {pending ? "저장하는 중…" : "메뉴 구성 저장"}
         </button>
 
-        <p role="status" aria-live="polite" style={messageStyle(state.ok)}>
-          {state.message}
-        </p>
+        {/* 실패만 그 자리에 남긴다. 성공은 완료 창이 알린다 */}
+        {!state.ok && state.message !== "" ? (
+          <p role="status" aria-live="polite" style={messageStyle(false)}>
+            {state.message}
+          </p>
+        ) : null}
       </div>
     </form>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 
 import type { ContentEntry } from "@/domain/site/entry";
 import { ENTRY_SECTIONS, ENTRY_SECTION_LABEL } from "@/domain/site/entry";
@@ -8,6 +8,7 @@ import {
   createEntryAction,
   updateEntryAction,
 } from "@/presentation/features/site/actions";
+import { useNotifiedAction } from "@/presentation/features/notice/notice";
 import type { FormState } from "@/presentation/features/site/form-state";
 import { EMPTY_FORM_STATE } from "@/presentation/features/site/form-state";
 import {
@@ -73,20 +74,11 @@ export function EntryForm({
    */
   const [body, setBody] = useState(entry?.body ?? "");
   const [preview, setPreview] = useState(false);
+  // 저장되면 창을 닫고(`onSaved`) 그 위에 완료 알림을 띄운다
   const [state, formAction, pending] = useActionState<FormState, FormData>(
-    editing ? updateEntryAction : createEntryAction,
+    useNotifiedAction(editing ? updateEntryAction : createEntryAction, onSaved),
     EMPTY_FORM_STATE,
   );
-
-  /*
-   * 저장 결과는 액션이 돌아온 **뒤에** 읽어야 하므로 effect 로 본다.
-   * `message` 가 비어 있는 것은 아직 한 번도 제출하지 않은 초기 상태다.
-   */
-  useEffect(() => {
-    if (state.ok && state.message !== "") {
-      onSaved?.();
-    }
-  }, [state, onSaved]);
 
   const fieldId = (name: string) =>
     `entry-${entry?.id ?? `new-${menuSlug}`}-${name}`;
