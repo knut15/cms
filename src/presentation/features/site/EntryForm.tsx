@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import type { ContentEntry } from "@/domain/site/entry";
 import { ENTRY_SECTIONS, ENTRY_SECTION_LABEL } from "@/domain/site/entry";
@@ -40,6 +40,13 @@ export interface EntryFormProps {
    * 없으면 그 칸을 **아예 내보이지 않는다** — 눌러 본 뒤에 안 된다는 것을 알면 늦다.
    */
   canUploadThumbnail: boolean;
+  /**
+   * 저장이 성공한 순간. 창 안에서 쓸 때 그 창을 닫는 데 쓴다.
+   *
+   * 성공 **여부만** 알린다 — 무엇을 할지는 부르는 쪽이 정한다. 폼이 직접 창을 닫으면
+   * 창 없이 쓰는 자리(페이지에 그대로 놓인 추가 폼)에서는 부를 것이 없다.
+   */
+  onSaved?: () => void;
 }
 
 /**
@@ -57,6 +64,7 @@ export function EntryForm({
   menuSlug,
   entry,
   canUploadThumbnail,
+  onSaved,
 }: EntryFormProps) {
   const editing = entry !== undefined;
   /**
@@ -69,6 +77,16 @@ export function EntryForm({
     editing ? updateEntryAction : createEntryAction,
     EMPTY_FORM_STATE,
   );
+
+  /*
+   * 저장 결과는 액션이 돌아온 **뒤에** 읽어야 하므로 effect 로 본다.
+   * `message` 가 비어 있는 것은 아직 한 번도 제출하지 않은 초기 상태다.
+   */
+  useEffect(() => {
+    if (state.ok && state.message !== "") {
+      onSaved?.();
+    }
+  }, [state, onSaved]);
 
   const fieldId = (name: string) =>
     `entry-${entry?.id ?? `new-${menuSlug}`}-${name}`;
