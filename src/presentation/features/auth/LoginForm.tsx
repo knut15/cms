@@ -3,10 +3,9 @@
 import { useActionState } from "react";
 import type { CSSProperties } from "react";
 
-import type { MagicLinkState } from "@/presentation/features/auth/actions";
-import { requestMagicLinkAction } from "@/presentation/features/auth/actions";
-
-const INITIAL: MagicLinkState = { ok: false, message: "" };
+import { signInAction } from "@/presentation/features/auth/actions";
+import type { LoginState } from "@/presentation/features/auth/login-state";
+import { EMPTY_LOGIN_STATE } from "@/presentation/features/auth/login-state";
 
 const FORM_STYLE: CSSProperties = {
   display: "flex",
@@ -24,7 +23,7 @@ const INPUT_STYLE: CSSProperties = {
   height: 44,
   padding: "0 var(--space-3)",
   borderRadius: "var(--radius-md)",
-  border: "1px solid var(--color-border-default)",
+  border: "1px solid var(--color-border-strong)",
   background: "var(--color-bg-canvas)",
   color: "var(--color-text-primary)",
   fontSize: "var(--font-size-body)",
@@ -42,15 +41,15 @@ const BUTTON_STYLE: CSSProperties = {
 };
 
 /**
- * 매직 링크 요청 폼.
+ * 이메일·비밀번호 로그인 폼.
  *
- * `useActionState` 로 서버 액션의 결과를 받는다. 성공·실패 문구는 서버가 만든다 —
- * 등록되지 않은 주소인지 여부를 화면이 판정하면 그 분기 자체가 계정 열거 통로가 된다.
+ * 실패 문구는 서버가 만들고 **언제나 같다** — 등록되지 않은 주소인지, 비밀번호가
+ * 틀렸는지를 화면이 구분해 보여 주면 그 차이가 계정 열거 통로가 된다.
  */
 export function LoginForm({ next }: { next: string }) {
-  const [state, formAction, pending] = useActionState(
-    requestMagicLinkAction,
-    INITIAL,
+  const [state, formAction, pending] = useActionState<LoginState, FormData>(
+    signInAction,
+    EMPTY_LOGIN_STATE,
   );
 
   return (
@@ -64,15 +63,28 @@ export function LoginForm({ next }: { next: string }) {
         id="login-email"
         name="email"
         type="email"
-        autoComplete="email"
+        autoComplete="username"
         required
         placeholder="admin@example.com"
         style={INPUT_STYLE}
         disabled={pending}
       />
 
+      <label htmlFor="login-password" style={LABEL_STYLE}>
+        비밀번호
+      </label>
+      <input
+        id="login-password"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        required
+        style={INPUT_STYLE}
+        disabled={pending}
+      />
+
       <button type="submit" style={BUTTON_STYLE} disabled={pending}>
-        {pending ? "보내는 중…" : "로그인 링크 받기"}
+        {pending ? "확인하는 중…" : "로그인"}
       </button>
 
       {/* 결과는 live region 으로 알린다. 폼이 페이지 이동 없이 갱신되므로
@@ -84,9 +96,7 @@ export function LoginForm({ next }: { next: string }) {
           minHeight: "1.5em",
           margin: 0,
           fontSize: "var(--font-size-body-sm)",
-          color: state.ok
-            ? "var(--color-text-secondary)"
-            : "var(--color-accent-danger)",
+          color: "var(--color-status-danger)",
         }}
       >
         {state.message}

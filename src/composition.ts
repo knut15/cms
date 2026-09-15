@@ -1,7 +1,13 @@
 import type { Clock, DashboardDeps } from "@/application";
 import { createAuthAdapters } from "@/infrastructure/auth";
 import { readAuthConfig } from "@/infrastructure/config/auth-config";
+import { readContentConfig } from "@/infrastructure/config/content-config";
+import { readGithubConfig } from "@/infrastructure/config/github-config";
 import { readDataSourceConfig } from "@/infrastructure/config/data-source-config";
+import { createGithubSiteRepository } from "@/infrastructure/github/github-site-repository";
+import { createGithubThumbnailStore } from "@/infrastructure/github/github-thumbnail-store";
+import { createMdxSiteRepository } from "@/infrastructure/mdx/mdx-site-repository";
+import { createMdxThumbnailStore } from "@/infrastructure/mdx/mdx-thumbnail-store";
 import { createMockAdapters } from "@/infrastructure/mock";
 import { createSupabaseAdapters } from "@/infrastructure/supabase";
 
@@ -31,28 +37,91 @@ const systemClock: Clock = {
  */
 export function createDashboardDeps(): DashboardDeps {
   const config = readDataSourceConfig();
+  const content = readContentConfig();
+  const github = readGithubConfig();
   // 인증 배선은 데이터 배선과 **독립이다.** Supabase 를 데이터로 쓰면서 인증만 꺼 둘 수도,
   // 목 데이터를 보면서 실제 로그인을 요구할 수도 있다. 두 판정을 묶으면 그 조합이 사라진다.
   const { auth, adminAllowlist } = createAuthAdapters(readAuthConfig());
 
+  /**
+   * 사이트 콘텐츠만 따로 갈아끼운다. 지표·사용자·활동은 그대로 둔다 —
+   * 관리 대상이 서로 다른 곳에 살기 때문이다. 사이트 글은 저장소의
+   * `<루트>/<사이트>/content/*.mdx` 에 있고 나머지는 DB(또는 목)에 있다.
+   *
+   * **GitHub 이 파일보다 먼저다.** 둘 다 설정돼 있으면 배포된 환경에서도 동작하는 쪽을
+   * 쓴다 — 로컬 경로는 그 환경에 존재하지 않는다.
+   */
+  const contentSource =
+    github.mode === "github"
+      ? {
+          kind: "github" as const,
+          // 토큰은 넣지 않는다. 어디에 쓰는지 확인할 값만 남긴다
+          detail: `${github.owner}/${github.repo} · ${github.branch} · ${github.sitesRoot}`,
+        }
+      : content.mode === "files"
+        ? { kind: "files" as const, detail: content.sitesRoot }
+        : {
+            kind: "none" as const,
+            detail: `${github.reason} ${content.reason}`,
+          };
+
+  const sites =
+    github.mode === "github"
+      ? createGithubSiteRepository({
+          token: github.token,
+          owner: github.owner,
+          repo: github.repo,
+          branch: github.branch,
+          sitesRoot: github.sitesRoot,
+          now: () => systemClock.now(),
+        })
+      : content.mode === "files"
+        ? createMdxSiteRepository({
+            sitesRoot: content.sitesRoot,
+            now: () => systemClock.now(),
+          })
+        : null;
+
+  /** 글과 **같은 자리**를 고른다. 글은 GitHub 에 쓰면서 이미지만 로컬에 두면 짝이 어긋난다 */
+  const thumbnails =
+    github.mode === "github"
+      ? createGithubThumbnailStore({
+          token: github.token,
+          owner: github.owner,
+          repo: github.repo,
+          branch: github.branch,
+          sitesRoot: github.sitesRoot,
+        })
+      : content.mode === "files"
+        ? createMdxThumbnailStore({ sitesRoot: content.sitesRoot })
+        : null;
+
   if (config.mode === "supabase") {
+    const adapters = createSupabaseAdapters({
+      url: config.url,
+      secretKey: config.secretKey,
+      now: () => systemClock.now(),
+    });
     return {
-      ...createSupabaseAdapters({
-        url: config.url,
-        serviceRoleKey: config.serviceRoleKey,
-        now: () => systemClock.now(),
-      }),
+      ...adapters,
+      sites: sites ?? adapters.sites,
+      thumbnails,
+      contentSource,
       clock: systemClock,
       auth,
       adminAllowlist,
     };
   }
 
+  const adapters = createMockAdapters({
+    now: () => systemClock.now(),
+    reason: config.reason,
+  });
   return {
-    ...createMockAdapters({
-      now: () => systemClock.now(),
-      reason: config.reason,
-    }),
+    ...adapters,
+    sites: sites ?? adapters.sites,
+    thumbnails,
+    contentSource,
     clock: systemClock,
     auth,
     adminAllowlist,

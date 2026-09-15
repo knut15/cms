@@ -17,7 +17,7 @@ import type { NextRequest } from "next/server";
  */
 
 /** 로그인하지 않아도 되는 경로 */
-const PUBLIC_PREFIXES = ["/login", "/auth/"] as const;
+const PUBLIC_PREFIXES = ["/login"] as const;
 
 /**
  * 인증이 명시적으로 꺼져 있으면 프록시도 비켜선다.

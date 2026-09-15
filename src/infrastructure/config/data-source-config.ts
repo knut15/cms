@@ -2,7 +2,7 @@
  * 환경 변수를 읽는 **유일한** 지점이다.
  *
  * ⚠️ 이 파일을 클라이언트 컴포넌트(`'use client'`)에서 import 하지 마라.
- * `SUPABASE_SERVICE_ROLE_KEY` 는 `NEXT_PUBLIC_` 접두사가 없어 서버에서만 값이 채워지지만,
+ * `SUPABASE_SECRET_KEY` 는 `NEXT_PUBLIC_` 접두사가 없어 서버에서만 값이 채워지지만,
  * 클라이언트 번들 경계 안으로 끌려 들어가면 번들러가 이 모듈을 함께 싣는다.
  * 부르는 곳은 `src/composition.ts` 하나뿐이고, 그 파일은 서버에서만 실행된다.
  *
@@ -15,7 +15,8 @@ export type DataSourceConfig =
   | {
       readonly mode: "supabase";
       readonly url: string;
-      readonly serviceRoleKey: string;
+      /** secret 키 (옛 이름 service_role). RLS 를 우회하는 전권 키다 */
+      readonly secretKey: string;
     }
   | {
       readonly mode: "mock";
@@ -24,7 +25,7 @@ export type DataSourceConfig =
     };
 
 const URL_VAR = "NEXT_PUBLIC_SUPABASE_URL";
-const KEY_VAR = "SUPABASE_SERVICE_ROLE_KEY";
+const KEY_VAR = "SUPABASE_SECRET_KEY";
 
 /** 값이 없거나 공백뿐이면 빈 문자열로 정규화한다 — `""` 과 `undefined` 를 같게 취급한다 */
 function readTrimmed(value: string | undefined): string {
@@ -40,13 +41,14 @@ function readTrimmed(value: string | undefined): string {
  */
 export function readDataSourceConfig(): DataSourceConfig {
   const url = readTrimmed(process.env.NEXT_PUBLIC_SUPABASE_URL);
-  const serviceRoleKey = readTrimmed(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  // Supabase 가 키 이름을 바꿨다: service_role → secret. 역할은 그대로 전권 키다
+  const secretKey = readTrimmed(process.env.SUPABASE_SECRET_KEY);
 
   const missing: string[] = [];
   if (url === "") {
     missing.push(URL_VAR);
   }
-  if (serviceRoleKey === "") {
+  if (secretKey === "") {
     missing.push(KEY_VAR);
   }
 
@@ -57,5 +59,5 @@ export function readDataSourceConfig(): DataSourceConfig {
     };
   }
 
-  return { mode: "supabase", url, serviceRoleKey };
+  return { mode: "supabase", url, secretKey };
 }

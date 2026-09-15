@@ -7,3 +7,6 @@ export type {
   MockAdapterOptions,
   MockAdapters,
 } from "@/infrastructure/mock/repositories";
+export { createMockSiteRepository } from "@/infrastructure/mock/site-store";
+export { createMockCmsMenuRepository } from "@/infrastructure/mock/cms-menu-store";
+export { createMockAdminRepository } from "@/infrastructure/mock/admin-store";

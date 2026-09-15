@@ -16,6 +16,18 @@ import {
   SettingsAppsSection,
   SettingsAppsSkeleton,
 } from "@/presentation/features/settings/SettingsAppsSection";
+import {
+  CmsMenuSection,
+  CmsMenuSkeleton,
+} from "@/presentation/features/settings/CmsMenuSection";
+import {
+  ContentSourceSection,
+  ContentSourceSkeleton,
+} from "@/presentation/features/settings/ContentSourceSection";
+import {
+  AdminSection,
+  AdminSkeleton,
+} from "@/presentation/features/settings/AdminSection";
 
 /**
  * `## responsive` — <1024 는 카드 1열, >=1024 는 data-source:theme 를 7:5 로 나눈다.
@@ -54,8 +66,20 @@ export async function SettingsScreen() {
         <ThemeToggle variant="segmented" />
       </Card>
 
+      <Suspense fallback={<ContentSourceSkeleton className="md:col-span-12" />}>
+        <ContentSourceSection className="md:col-span-12" />
+      </Suspense>
+
+      <Suspense fallback={<CmsMenuSkeleton className="md:col-span-12" />}>
+        <CmsMenuSection className="md:col-span-12" />
+      </Suspense>
+
       <Suspense fallback={<AuthSkeleton className="md:col-span-12" />}>
         <AuthSection className="md:col-span-12" />
+      </Suspense>
+
+      <Suspense fallback={<AdminSkeleton className="md:col-span-12" />}>
+        <AdminSection className="md:col-span-12" />
       </Suspense>
 
       <Suspense fallback={<SettingsAppsSkeleton className="md:col-span-12" />}>

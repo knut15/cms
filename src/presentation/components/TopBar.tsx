@@ -5,10 +5,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
-import { IconClose, IconMenu } from "@/presentation/components/icons";
+import {
+  IconArrowLeft,
+  IconClose,
+  IconMenu,
+} from "@/presentation/components/icons";
 import { Skeleton } from "@/presentation/components/Skeleton";
 import { ThemeToggle } from "@/presentation/components/ThemeToggle";
-import type { BreadcrumbItem } from "@/presentation/components/types";
+
 
 /** AppShell 이 라우트 전환 후 포커스를 옮길 대상 */
 export const PAGE_TITLE_ID = "page-title";
@@ -16,8 +20,16 @@ export const PAGE_TITLE_ID = "page-title";
 export interface TopBarProps {
   /** 페이지 제목. `<h1>` 으로 렌더한다. 문서당 1개 */
   title: string;
-  /** 제목 위 한 줄. `href` 없는 마지막 항목은 링크가 아니다 */
-  breadcrumb?: BreadcrumbItem[];
+  /**
+   * 뒤로 갈 곳. 있으면 제목 왼쪽에 화살표 버튼을 그린다.
+   *
+   * **브라우저 히스토리(`router.back()`)를 쓰지 않는다.** 어디서 들어왔든 상위 화면으로
+   * 가야 하는데, 히스토리는 직전에 본 화면으로 간다 — 링크로 바로 들어온 경우
+   * 돌아갈 곳이 아예 없거나 엉뚱한 곳으로 나간다.
+   */
+  backHref?: string;
+  /** 뒤로가기 버튼의 접근성 라벨. 어디로 가는지 말한다 */
+  backLabel?: string;
   /** 제목 우측 뱃지 슬롯 */
   titleBadge?: ReactNode;
   /** 우측 액션 슬롯. ThemeToggle 왼쪽에 놓인다 */
@@ -32,7 +44,7 @@ export interface TopBarProps {
 }
 
 /**
- * 상단 바. 페이지 제목(h1)·브레드크럼·테마 토글을 담는다.
+ * 상단 바. 뒤로가기·페이지 제목(h1)·테마 토글을 **한 줄에** 담는다.
  *
  * `"use client"` 인 이유: `onMenuClick` 이 함수 prop 이고 state:scrolled 가
  * 스크롤 위치를 구독해야 한다.
@@ -42,7 +54,8 @@ export interface TopBarProps {
  */
 export function TopBar({
   title,
-  breadcrumb = [],
+  backHref,
+  backLabel = "뒤로",
   titleBadge,
   actions,
   onMenuClick,
@@ -77,33 +90,28 @@ export function TopBar({
         </button>
       ) : null}
 
-      <div className="ui-topbar__titles">
-        {breadcrumb.length > 0 ? (
-          <nav className="ui-topbar__breadcrumb" aria-label="현재 위치">
-            <ol>
-              {breadcrumb.map((crumb, index) => (
-                <li key={`${crumb.label}-${index}`}>
-                  {crumb.href !== undefined ? (
-                    <Link href={crumb.href}>{crumb.label}</Link>
-                  ) : (
-                    <span>{crumb.label}</span>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </nav>
-        ) : null}
+      {backHref !== undefined ? (
+        <Link
+          href={backHref}
+          className="ui-iconbutton ui-topbar__back"
+          aria-label={backLabel}
+          title={backLabel}
+        >
+          <IconArrowLeft width={20} height={20} />
+        </Link>
+      ) : null}
 
-        <div className="ui-topbar__title-row">
-          {titleLoading ? (
-            <Skeleton width={160} height={24} />
-          ) : (
-            <h1 id={PAGE_TITLE_ID} className="ui-topbar__title" tabIndex={-1}>
-              {title}
-            </h1>
-          )}
-          {titleBadge}
-        </div>
+      {/* 제목 한 줄. 경로는 왼쪽 사이드바와 뒤로가기가 이미 말해 준다 —
+          그 위에 브레드크럼을 또 두면 같은 정보가 두 줄을 차지한다 */}
+      <div className="ui-topbar__title-row">
+        {titleLoading ? (
+          <Skeleton width={160} height={24} />
+        ) : (
+          <h1 id={PAGE_TITLE_ID} className="ui-topbar__title" tabIndex={-1}>
+            {title}
+          </h1>
+        )}
+        {titleBadge}
       </div>
 
       <div className="ui-topbar__actions">

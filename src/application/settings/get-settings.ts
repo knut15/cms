@@ -18,6 +18,7 @@ export async function getSettings(deps: DashboardDeps): Promise<SettingsDto> {
     generatedAt: nowIsoDateTime(deps.clock),
     auth: deps.auth.describe(),
     dataSource: { kind: described.kind, detail: described.detail },
+    contentSource: deps.contentSource,
     apps,
   };
 }

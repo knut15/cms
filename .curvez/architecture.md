@@ -72,8 +72,8 @@ composition.ts ──→ application, infrastructure  (배선 전용. 레이어 
 | ARCH-012 | src/application/ | from ['\"]@/app/ | `src/app/` 은 presentation 진입점이다. 유스케이스가 라우트를 참조하면 안 된다 |
 | ARCH-013 | src/presentation/ | from ['\"][^'\"]*infrastructure/ | presentation 은 유스케이스를 통한다. 배선은 src/composition.ts 만 한다 |
 | ARCH-014 | src/app/ | from ['\"][^'\"]*infrastructure/ | ARCH-013 과 같은 규칙을 라우트 디렉터리에 적용한다. 경로를 나눈 이유는 zsh 단어 분리 때문이다 |
-| ARCH-015 | src/domain/ | from ['\"](chart\.js\|chart\.js/.*\|react-chartjs-2\|motion\|motion/.*\|framer-motion) | 차트와 애니메이션은 presentation 전용이다. 도메인은 값을 계산할 뿐 그리지 않는다 |
-| ARCH-016 | src/application/ | from ['\"](chart\.js\|chart\.js/.*\|react-chartjs-2\|motion\|motion/.*\|framer-motion) | 유스케이스는 표현 형식을 모른다. 차트 데이터 변환은 presentation 의 뷰 모델이다 |
+| ARCH-015 | src/domain/ | from ['\"](chart\.js\|chart\.js/.*\|react-chartjs-2\|motion\|motion/.*\|framer-motion\|react-markdown\|remark-.*\|rehype-.*) | 차트·애니메이션·마크다운 렌더러는 presentation 전용이다. 도메인은 값을 계산할 뿐 그리지 않는다 |
+| ARCH-016 | src/application/ | from ['\"](chart\.js\|chart\.js/.*\|react-chartjs-2\|motion\|motion/.*\|framer-motion\|react-markdown\|remark-.*\|rehype-.*) | 유스케이스는 표현 형식을 모른다. 본문은 문자열로만 다루고, 마크다운 해석은 presentation 이 한다 |
 | ARCH-017 | src/proxy.ts | from ['\"][^'\"]*infrastructure/ | 요청 전 낙관적 검사는 presentation 진입점이다. 인프라를 부르면 모든 요청에서 DB 를 치게 된다 |
 
 ARCH-001~007·015 가 **도메인의 독립**을 네 축으로 나눠 검사한다.

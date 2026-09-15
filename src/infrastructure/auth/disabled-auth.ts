@@ -42,8 +42,7 @@ export function createDisabledAuth(options: DisabledAuthOptions): AuthPort {
   return {
     describe,
     getSignedInEmail: async () => options.localAdminEmail,
-    sendMagicLink: async () => unavailable,
-    verifyMagicLink: async () => unavailable,
+    signIn: async () => unavailable,
     signOut: async () => {
       // 유지할 세션이 없다
     },

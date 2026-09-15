@@ -10,3 +10,6 @@ export type {
   SupabaseAdapterOptions,
   SupabaseAdapters,
 } from "@/infrastructure/supabase/repositories";
+export { createSupabaseSiteRepository } from "@/infrastructure/supabase/site-repository";
+export { createSupabaseCmsMenuRepository } from "@/infrastructure/supabase/cms-menu-repository";
+export { createSupabaseAdminRepository } from "@/infrastructure/supabase/admin-repository";

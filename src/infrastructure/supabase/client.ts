@@ -4,14 +4,15 @@ import { createClient } from "@supabase/supabase-js";
  * 서버 전용 Supabase 클라이언트.
  *
  * ⚠️ 이 모듈을 클라이언트 컴포넌트(`'use client'`)에서 import 하지 마라.
- * service role 키를 들고 있고, 그 키는 RLS 를 우회한다. 브라우저에 실리면 DB 전체가 열린다.
+ * secret 키(옛 service_role)를 들고 있고, 그 키는 RLS 를 우회한다.
+ * 브라우저에 실리면 DB 전체가 열린다.
  *
  * 로그인이 없고 서버에서만 쓰므로 세션을 저장하거나 갱신하지 않는다
  * (`persistSession: false`). 세션을 켜 두면 서버 프로세스가 요청 간에 인증 상태를
  * 들고 있게 되고, 서버리스 환경에서는 그 상태가 언제 사라지는지 예측할 수 없다.
  */
-export function createServerSupabaseClient(url: string, serviceRoleKey: string) {
-  return createClient(url, serviceRoleKey, {
+export function createServerSupabaseClient(url: string, secretKey: string) {
+  return createClient(url, secretKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,

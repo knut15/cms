@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { describeAuth } from "@/application";
 import { createDashboardDeps } from "@/composition";
 import { RouteShell } from "@/presentation/components/RouteShell";
+import { loadShellNav } from "@/presentation/features/shell/load-shell-nav";
 import { THEME_INIT_SCRIPT } from "@/presentation/hooks/theme-storage";
 
 import "./globals.css";
@@ -41,9 +42,11 @@ export const metadata: Metadata = {
  * 이 프로젝트의 CSS 는 **속성이 없는 상태 = `prefers-color-scheme` 을 따른다** 로 설계돼 있다.
  * 기본값을 박으면 "시스템" 선택이 영영 라이트로 고정된다.
  */
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   // 로그아웃 버튼을 그릴지만 정한다. 세션 자체는 화면 가드와 유스케이스가 본다
   const authEnabled = describeAuth(createDashboardDeps()).mode !== "disabled";
+  // 사이드바 구성과 사이트 목록. 실패해도 기본값으로 떨어지고 화면은 뜬다
+  const { menuKeys, siteLinks } = await loadShellNav();
 
   return (
     <html lang="ko" className="h-full" suppressHydrationWarning>
@@ -51,7 +54,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
-        <RouteShell authEnabled={authEnabled}>{children}</RouteShell>
+        <RouteShell
+          authEnabled={authEnabled}
+          menuKeys={menuKeys}
+          siteLinks={siteLinks}
+        >
+          {children}
+        </RouteShell>
       </body>
     </html>
   );

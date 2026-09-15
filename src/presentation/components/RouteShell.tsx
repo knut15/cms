@@ -5,12 +5,13 @@ import type { ReactNode } from "react";
 
 import { AppShell } from "@/presentation/components/AppShell";
 import { SignOutButton } from "@/presentation/features/auth/SignOutButton";
-import type { BreadcrumbItem } from "@/presentation/components/types";
 import { PageTransition } from "@/presentation/motion/PageTransition";
 
 interface RouteMeta {
   title: string;
-  breadcrumb: BreadcrumbItem[];
+  /** 뒤로 갈 곳. 최상위 화면에는 없다 */
+  backHref?: string;
+  backLabel?: string;
   maxWidth: 960 | 1440;
 }
 
@@ -19,27 +20,61 @@ interface RouteMeta {
  * activity/settings 만 max-width 960 이다.
  */
 const ROUTE_META: Record<string, RouteMeta> = {
-  "/": { title: "개요", breadcrumb: [], maxWidth: 1440 },
-  "/content": { title: "콘텐츠", breadcrumb: [], maxWidth: 1440 },
-  "/users": { title: "사용자", breadcrumb: [], maxWidth: 1440 },
-  "/activity": { title: "활동", breadcrumb: [], maxWidth: 960 },
-  "/settings": { title: "설정", breadcrumb: [], maxWidth: 960 },
+  "/": { title: "개요", maxWidth: 1440 },
+  "/content": { title: "콘텐츠", maxWidth: 1440 },
+  "/sites": { title: "사이트", maxWidth: 1440 },
+  "/users": { title: "사용자", maxWidth: 1440 },
+  "/activity": { title: "활동", maxWidth: 960 },
+  "/settings": { title: "설정", maxWidth: 960 },
 };
 
-function resolveMeta(pathname: string): RouteMeta {
+function resolveMeta(
+  pathname: string,
+  siteLinks: readonly { slug: string; name: string }[],
+): RouteMeta {
   const exact = ROUTE_META[pathname];
   if (exact !== undefined) return exact;
+
+  if (pathname.startsWith("/sites/")) {
+    // 사이트·메뉴 이름은 데이터에서 오므로 셸이 알 수 없다. 슬러그를 그대로 쓴다
+    const [siteSlug, menuSlug] = pathname
+      .slice("/sites/".length)
+      .split("/")
+      .map((part) => decodeURIComponent(part));
+
+    /*
+     * 사이트 **이름**으로 제목을 만든다. 슬러그(`handwork`)는 주소이지 이름이 아니다.
+     * 레이아웃이 이미 사이드바용으로 사이트 목록을 읽어 두었으므로 여기서 다시 조회하지 않는다.
+     */
+    const siteName =
+      siteLinks.find((site) => site.slug === siteSlug)?.name ?? siteSlug;
+
+    return menuSlug === undefined
+      ? {
+          title: `${siteName} 관리`,
+          backHref: "/sites",
+          backLabel: "사이트 목록으로",
+          maxWidth: 1440,
+        }
+      : {
+          title: `${siteName} · ${menuSlug}`,
+          backHref: `/sites/${siteSlug}`,
+          backLabel: `${siteName} 메뉴로`,
+          maxWidth: 1440,
+        };
+  }
 
   if (pathname.startsWith("/apps/")) {
     return {
       // 앱 이름은 데이터에서 오므로 셸이 알 수 없다. 화면이 로드되면 라우트가 제목을 갱신한다
       title: "앱 상세",
-      breadcrumb: [{ label: "개요", href: "/" }, { label: "앱 상세" }],
+      backHref: "/",
+      backLabel: "개요로",
       maxWidth: 1440,
     };
   }
 
-  return { title: "앱 관리 CMS", breadcrumb: [], maxWidth: 1440 };
+  return { title: "앱 관리 CMS", maxWidth: 1440 };
 }
 
 /**
@@ -60,10 +95,14 @@ function resolveMeta(pathname: string): RouteMeta {
  * 메뉴 이름을 그대로 보여주게 된다.** 그리고 셸의 네비게이션은 전부 보호된 경로라
  * 누르면 다시 로그인으로 튕겨 막다른 길이 된다.
  */
-const BARE_PREFIXES = ["/login", "/auth/"] as const;
+const BARE_PREFIXES = ["/login"] as const;
 
 export interface RouteShellProps {
   children: ReactNode;
+  /** 사이드바에 그릴 항목의 키와 순서. 서버(레이아웃)가 설정에서 읽어 넘긴다 */
+  menuKeys: readonly string[];
+  /** "사이트" 항목의 하위 목록. 조회에 실패하면 빈 배열이고 사이드바는 그대로 동작한다 */
+  siteLinks?: readonly { slug: string; name: string }[];
   /**
    * 인증이 실제로 동작하는가. 로그아웃 버튼을 그릴지 판정한다.
    *
@@ -73,19 +112,27 @@ export interface RouteShellProps {
   authEnabled: boolean;
 }
 
-export function RouteShell({ children, authEnabled }: RouteShellProps) {
+export function RouteShell({
+  children,
+  menuKeys,
+  siteLinks,
+  authEnabled,
+}: RouteShellProps) {
   const pathname = usePathname();
 
   if (BARE_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     return <>{children}</>;
   }
 
-  const meta = resolveMeta(pathname);
+  const meta = resolveMeta(pathname, siteLinks ?? []);
 
   return (
     <AppShell
+      menuKeys={menuKeys}
+      siteLinks={siteLinks}
       title={meta.title}
-      breadcrumb={meta.breadcrumb}
+      backHref={meta.backHref}
+      backLabel={meta.backLabel}
       maxWidth={meta.maxWidth}
       headerActions={<SignOutButton visible={authEnabled} />}
     >

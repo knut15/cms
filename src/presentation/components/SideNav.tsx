@@ -74,6 +74,30 @@ export function SideNav({
                 <span className="ui-nav__icon">{item.icon}</span>
                 <span className="ui-nav__label">{item.label}</span>
               </Link>
+
+              {/* 하위 항목은 아이콘 레일에서 렌더하지 않는다 — 라벨로만 구별되는 항목이라
+                  라벨이 숨겨지면 서로 같은 칸이 된다 */}
+              {!collapsed && item.children !== undefined && item.children.length > 0 ? (
+                <ul className="ui-nav__sublist">
+                  {item.children.map((child) => {
+                    const childCurrent = isCurrent(currentPath, child.href);
+                    return (
+                      <li key={child.id}>
+                        <Link
+                          className="ui-nav__item ui-nav__item--sub"
+                          href={child.href}
+                          aria-current={childCurrent ? "page" : undefined}
+                        >
+                          {childCurrent ? (
+                            <span className="ui-nav__indicator" aria-hidden="true" />
+                          ) : null}
+                          <span className="ui-nav__label">{child.label}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
             </li>
           );
         })}

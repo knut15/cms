@@ -4,14 +4,20 @@ import type { ContentItem } from "@/domain/content/content-item";
 import type { MetricSeries } from "@/domain/metric/metric";
 import type {
   ActivityRepository,
+  AdminRepository,
   AppRepository,
+  CmsMenuRepository,
   ContentRepository,
   DataSourceInfoPort,
   MetricRepository,
+  SiteRepository,
   UserRepository,
 } from "@/domain/ports";
 import type { AppId, IsoDate } from "@/domain/shared";
 import type { ManagedUser } from "@/domain/user/user";
+import { createMockAdminRepository } from "@/infrastructure/mock/admin-store";
+import { createMockCmsMenuRepository } from "@/infrastructure/mock/cms-menu-store";
+import { createMockSiteRepository } from "@/infrastructure/mock/site-store";
 import type { MockDataset } from "@/infrastructure/mock/dataset";
 import {
   METRIC_HORIZON_DAYS,
@@ -41,6 +47,9 @@ export interface MockAdapters {
   readonly metrics: MetricRepository;
   readonly activity: ActivityRepository;
   readonly content: ContentRepository;
+  readonly sites: SiteRepository;
+  readonly cmsMenu: CmsMenuRepository;
+  readonly admins: AdminRepository;
   readonly users: UserRepository;
   readonly dataSource: DataSourceInfoPort;
 }
@@ -117,6 +126,11 @@ export function createMockAdapters(options: MockAdapterOptions): MockAdapters {
         return Promise.resolve(items);
       },
     },
+
+    // 목 모드에서 유일하게 쓰기가 있는 포트. 상태는 모듈 밖(globalThis)에 산다
+    sites: createMockSiteRepository(options.now),
+    cmsMenu: createMockCmsMenuRepository(),
+    admins: createMockAdminRepository(options.now),
 
     users: {
       listUsers: (query): Promise<readonly ManagedUser[]> => {

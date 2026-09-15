@@ -424,6 +424,21 @@
     outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
+
+  /*
+     확인 창(`<dialog>`)이 **인라인 스타일로 다룰 수 없는 것 둘**만 여기 둔다.
+
+     `::backdrop` 은 요소가 아니라 가상 요소라 style 속성이 닿지 않고, 가운데 정렬은
+     UA 기본값(`margin: auto`)이 Tailwind 의 preflight 에 덮여 좌상단에 붙는다.
+     나머지 생김새는 쓰는 곳의 인라인 스타일이 정한다.
+  */
+  dialog[open] {
+    margin: auto;
+  }
+
+  dialog::backdrop {
+    background: color-mix(in srgb, black 55%, transparent);
+  }
 }
 
 /* ============================================================================
@@ -710,6 +725,23 @@
     height: 20px;
   }
 
+  /* 하위 항목 목록. 아이콘 자리만큼 들여쓰고 라벨만 보인다 */
+  .ui-nav__sublist {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 2px 0 var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+
+  .ui-nav__item--sub {
+    min-height: 32px;
+    padding-left: calc(var(--space-3) + 28px);
+    font-size: var(--font-size-body-sm);
+    color: var(--color-text-secondary);
+  }
+
   .ui-nav__dot {
     flex: 0 0 auto;
     width: 8px;
@@ -762,16 +794,9 @@
     box-shadow: var(--elevation-card);
   }
 
-  .ui-topbar__titles {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-width: 0;
-    flex: 1 1 auto;
-  }
-
   .ui-topbar__title-row {
     display: flex;
+    flex: 1 1 auto;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
@@ -788,38 +813,9 @@
     white-space: nowrap;
   }
 
-  .ui-topbar__breadcrumb {
-    display: none;
-  }
-
-  @media (min-width: 640px) {
-    .ui-topbar__breadcrumb {
-      display: block;
-    }
-  }
-
-  .ui-topbar__breadcrumb ol {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-caption);
-  }
-
-  .ui-topbar__breadcrumb a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    padding-block: var(--space-1);
-    color: var(--color-text-link);
-    text-decoration: none;
-  }
-
-  .ui-topbar__breadcrumb a:hover {
-    text-decoration: underline;
+  /* 뒤로가기. 제목과 같은 줄에 놓여 경로를 한 줄로 줄인다 */
+  .ui-topbar__back {
+    flex: 0 0 auto;
   }
 
   .ui-topbar__actions {
@@ -864,6 +860,149 @@
     .ui-topbar__menu {
       display: none;
     }
+  }
+
+  /* ---------- 마크다운 본문 (MarkdownPreview) ---------- */
+
+  /*
+   * 미리보기 안에서만 쓰는 타이포다. 값은 전부 토큰에서 오고, 바깥 화면의
+   * 제목·본문 크기와 같은 계단을 쓴다 — 미리보기가 다른 서체 체계를 쓰면
+   * 사람들이 그 차이를 본문 문제로 읽는다.
+   */
+  .ui-markdown {
+    font-size: var(--font-size-body);
+    color: var(--color-text-primary);
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+
+  .ui-markdown > :first-child {
+    margin-top: 0;
+  }
+
+  .ui-markdown > :last-child {
+    margin-bottom: 0;
+  }
+
+  .ui-markdown h1,
+  .ui-markdown h2,
+  .ui-markdown h3,
+  .ui-markdown h4 {
+    margin: var(--space-6) 0 var(--space-3);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--font-line-tight);
+  }
+
+  .ui-markdown h1 {
+    font-size: var(--font-size-heading);
+  }
+
+  .ui-markdown h2 {
+    font-size: var(--font-size-title);
+  }
+
+  .ui-markdown h3,
+  .ui-markdown h4 {
+    font-size: var(--font-size-body);
+  }
+
+  .ui-markdown p,
+  .ui-markdown ul,
+  .ui-markdown ol,
+  .ui-markdown blockquote,
+  .ui-markdown pre,
+  .ui-markdown table {
+    margin: 0 0 var(--space-4);
+  }
+
+  /*
+   * 목록 마커를 되살린다. Tailwind preflight 가 ul·ol 의 `list-style` 을 지우므로
+   * 여기서 다시 지정하지 않으면 미리보기의 목록이 그냥 줄바꿈된 문단으로 보인다.
+   */
+  .ui-markdown ul {
+    padding-inline-start: var(--space-6);
+    list-style: disc;
+  }
+
+  .ui-markdown ol {
+    padding-inline-start: var(--space-6);
+    list-style: decimal;
+  }
+
+  /* GFM 체크리스트는 체크박스가 마커 역할을 한다. 점까지 찍으면 둘이 겹친다 */
+  .ui-markdown li:has(> input[type="checkbox"]) {
+    list-style: none;
+    margin-inline-start: calc(var(--space-6) * -1);
+  }
+
+  .ui-markdown input[type="checkbox"] {
+    margin-inline-end: var(--space-2);
+  }
+
+  .ui-markdown li {
+    margin-bottom: var(--space-1);
+  }
+
+  .ui-markdown a {
+    color: var(--color-text-link);
+    text-decoration: underline;
+  }
+
+  .ui-markdown blockquote {
+    padding: var(--space-2) var(--space-4);
+    border-inline-start: 3px solid var(--color-border-strong);
+    color: var(--color-text-secondary);
+  }
+
+  .ui-markdown code {
+    padding: 2px 4px;
+    border-radius: 4px;
+    background-color: var(--color-bg-subtle);
+    font-family: var(--font-family-mono);
+    font-size: 0.9em;
+  }
+
+  /* 코드 블록은 가로로 넘칠 수 있다. 문서 전체가 밀리지 않게 자기 안에서 스크롤한다 */
+  .ui-markdown pre {
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-subtle);
+    overflow-x: auto;
+  }
+
+  .ui-markdown pre code {
+    padding: 0;
+    background: none;
+  }
+
+  .ui-markdown table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-body-sm);
+  }
+
+  .ui-markdown th,
+  .ui-markdown td {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    text-align: start;
+  }
+
+  .ui-markdown th {
+    background-color: var(--color-bg-subtle);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .ui-markdown hr {
+    margin: var(--space-6) 0;
+    border: 0;
+    border-top: 1px solid var(--color-divider);
+  }
+
+  .ui-markdown img {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
   }
 
   /* ---------- ThemeToggle (segmented) ---------- */
